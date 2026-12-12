@@ -1,0 +1,40 @@
+export type ProductStatus = 'Disponible' | 'Reservado' | 'Agotado';
+
+export interface Product {
+  id: string;
+  name: string;
+  price: number;
+  category: string;
+  description: string;
+  photos: string[];
+  status: ProductStatus;
+}
+
+export interface BacAccount {
+  id: string;
+  bank: string;
+  accountNumber: string;
+  holderName: string;
+  currency: string;
+  accountType: string;
+}
+
+export interface OrderSubmission {
+  customerName: string;
+  customerPhone: string;
+  bacAccountUsed: string;
+  itemIds: string[];
+  itemsSummary: string;
+  total: number;
+  receiptBase64: string;
+  receiptMimeType: string;
+  receiptFileName: string;
+}
+
+export interface OrderResponse {
+  ok: boolean;
+  orderId?: string;
+  error?: 'ITEMS_UNAVAILABLE' | 'INVALID_REQUEST' | 'SERVER_ERROR';
+  unavailableIds?: string[];
+  message?: string;
+}

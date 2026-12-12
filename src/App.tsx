@@ -1,0 +1,386 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Info,
+  Instagram,
+  Loader2,
+  RefreshCw,
+  ShoppingBag,
+} from 'lucide-react';
+import { CartDrawer } from './components/CartDrawer';
+import { CheckoutModal } from './components/CheckoutModal';
+import { Header } from './components/Header';
+import { Hero } from './components/Hero';
+import { ProductCard } from './components/ProductCard';
+import { ProductModal } from './components/ProductModal';
+import { Snowfall } from './components/Snowfall';
+import { fetchProducts } from './services/api';
+import { Product } from './types';
+
+const CART_STORAGE_KEY = 'bazar_navideno_cart_ids';
+
+type SortOption = 'default' | 'price-asc' | 'price-desc';
+
+export function App() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isDemo, setIsDemo] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [cartIds, setCartIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(CART_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('Todas');
+  const [sortBy, setSortBy] = useState<SortOption>('default');
+  const [showSold, setShowSold] = useState(false);
+
+  const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+
+  const loadCatalog = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await fetchProducts();
+      setProducts(result.products);
+      setIsDemo(result.isDemo);
+
+      // Limpiar del carrito artículos que ya no estén disponibles
+      const availableSet = new Set(
+        result.products
+          .filter((p) => p.status === 'Disponible')
+          .map((p) => p.id)
+      );
+      setCartIds((prev) => prev.filter((id) => availableSet.has(id)));
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'No pudimos cargar el catálogo. Intenta recargar.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCatalog();
+  }, [loadCatalog]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartIds));
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+  }, [cartIds]);
+
+  const availableProducts = useMemo(
+    () => products.filter((p) => p.status === 'Disponible'),
+    [products]
+  );
+
+  const soldCount = products.length - availableProducts.length;
+
+  const categories = useMemo(() => {
+    const source = showSold ? products : availableProducts;
+    const unique = Array.from(
+      new Set(source.map((p) => p.category).filter(Boolean))
+    );
+    return ['Todas', ...unique];
+  }, [products, availableProducts, showSold]);
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    const list = products.filter((p) => {
+      if (!showSold && p.status !== 'Disponible') return false;
+      if (selectedCategory !== 'Todas' && p.category !== selectedCategory) {
+        return false;
+      }
+      if (q) {
+        const match =
+          p.name.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q);
+        if (!match) return false;
+      }
+      return true;
+    });
+
+    if (sortBy === 'price-asc') {
+      return [...list].sort((a, b) => a.price - b.price);
+    }
+    if (sortBy === 'price-desc') {
+      return [...list].sort((a, b) => b.price - a.price);
+    }
+    return list;
+  }, [products, showSold, selectedCategory, searchQuery, sortBy]);
+
+  const cartItems = useMemo(() => {
+    const byId = new Map(products.map((p) => [p.id, p]));
+    return cartIds
+      .map((id) => byId.get(id))
+      .filter((p): p is Product => Boolean(p && p.status === 'Disponible'));
+  }, [products, cartIds]);
+
+  const handleToggleCart = (product: Product) => {
+    if (product.status !== 'Disponible') return;
+    setCartIds((prev) =>
+      prev.includes(product.id)
+        ? prev.filter((id) => id !== product.id)
+        : [...prev, product.id]
+    );
+  };
+
+  const handleRemoveFromCart = (productId: string) => {
+    setCartIds((prev) => prev.filter((id) => id !== productId));
+  };
+
+  const handleOrderSuccess = (purchasedIds: string[]) => {
+    const purchasedSet = new Set(purchasedIds);
+    setProducts((prev) =>
+      prev.map((p) =>
+        purchasedSet.has(p.id) ? { ...p, status: 'Reservado' } : p
+      )
+    );
+    setCartIds((prev) => prev.filter((id) => !purchasedSet.has(id)));
+  };
+
+  const handleItemsUnavailable = (unavailableIds: string[]) => {
+    const unavailableSet = new Set(unavailableIds);
+    setProducts((prev) =>
+      prev.map((p) =>
+        unavailableSet.has(p.id) ? { ...p, status: 'Reservado' } : p
+      )
+    );
+    setCartIds((prev) => prev.filter((id) => !unavailableSet.has(id)));
+    loadCatalog();
+  };
+
+  return (
+    <div className="bg-christmas-pattern relative flex min-h-screen flex-col text-[#ECEAD9]">
+      <Snowfall />
+
+      <Header
+        cartCount={cartItems.length}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        onOpenCart={() => setIsCartOpen(true)}
+      />
+
+      <main className="relative z-10 flex-1 pb-16">
+        <Hero availableCount={availableProducts.length} />
+
+        {/* Aviso de modo demo cuando aún no se configura Google Sheets */}
+        {isDemo && !loading && (
+          <div className="mx-auto mt-5 max-w-6xl px-4 sm:px-6">
+            <div className="flex items-start gap-3 rounded-2xl border border-[#76AFDD]/50 bg-[#071A2F]/85 px-4 py-3 text-xs text-[#ECEAD9] sm:text-sm">
+              <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#76AFDD]" />
+              <div>
+                <span className="font-semibold text-[#FFF3A9]">
+                  Modo vista previa:
+                </span>{' '}
+                Estás viendo productos de ejemplo. Cuando conectes tu Google
+                Sheet en{' '}
+                <code className="rounded bg-white/15 px-1.5 py-0.5 text-xs text-[#FFF3A9]">
+                  VITE_APPS_SCRIPT_URL
+                </code>
+                , aparecerán tus 100 artículos reales y las ventas se guardarán
+                en tu hoja de cálculo.
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Filtros y ordenamiento */}
+        <section className="mx-auto mt-6 max-w-6xl px-4 sm:px-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {/* Categorías */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {categories.map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
+                      active
+                        ? 'bg-[#FFF3A9] text-[#071A2F] shadow-xs'
+                        : 'border border-[#FFF3A9]/30 bg-white/15 text-[#ECEAD9] backdrop-blur-xs hover:bg-white/25'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Orden y actualizar */}
+            <div className="flex items-center gap-2 self-end sm:self-auto">
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                aria-label="Ordenar catálogo"
+                className="rounded-full border border-[#FFF3A9]/30 bg-[#ECEAD9] px-3.5 py-1.5 text-xs font-semibold text-[#071A2F] focus:border-[#FFF3A9] focus:outline-none cursor-pointer"
+              >
+                <option value="default">Orden sugerido</option>
+                <option value="price-asc">Precio: menor a mayor</option>
+                <option value="price-desc">Precio: mayor a menor</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={loadCatalog}
+                disabled={loading}
+                title="Actualizar disponibilidad"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#FFF3A9]/30 bg-[#ECEAD9] px-3 py-1.5 text-xs font-semibold text-[#071A2F] hover:bg-[#FFF3A9] disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+                />
+                <span className="hidden sm:inline">Actualizar</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Grilla de productos */}
+        <section className="mx-auto mt-6 max-w-6xl px-4 sm:px-6">
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <Loader2 className="h-9 w-9 animate-spin text-[#FFF3A9]" />
+              <p className="mt-3 text-sm font-medium text-[#ECEAD9]/90">
+                Cargando piezas del bazar...
+              </p>
+            </div>
+          ) : error ? (
+            <div className="mx-auto max-w-md rounded-3xl border border-[#D90D0D]/30 bg-[#ECEAD9] p-8 text-center shadow-md">
+              <AlertTriangle className="mx-auto h-9 w-9 text-[#D90D0D]" />
+              <p className="mt-3 font-semibold text-[#071A2F]">{error}</p>
+              <button
+                type="button"
+                onClick={loadCatalog}
+                className="mt-4 rounded-full bg-[#2D6A4A] px-5 py-2 text-sm font-semibold text-white hover:bg-[#2D6A4A]/90 cursor-pointer"
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="mx-auto max-w-md rounded-3xl border border-[#FFF3A9]/25 bg-[#ECEAD9] p-10 text-center shadow-md">
+              <ShoppingBag className="mx-auto h-10 w-10 text-[#071A2F]/35" />
+              <h3 className="mt-3 font-semibold text-[#071A2F]">
+                No encontramos artículos con ese filtro
+              </h3>
+              <p className="mt-1 text-sm text-[#071A2F]/65">
+                Prueba limpiando el buscador o seleccionando otra categoría.
+              </p>
+              {(searchQuery || selectedCategory !== 'Todas') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedCategory('Todas');
+                  }}
+                  className="mt-4 rounded-full bg-[#2D6A4A] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Ver todo el catálogo
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+              {filteredProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  inCart={cartIds.includes(product.id)}
+                  onOpen={setActiveProduct}
+                  onToggleCart={handleToggleCart}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="relative z-10 border-t border-[#FFF3A9]/20 bg-[#071A2F]/90 py-7 text-[#ECEAD9] backdrop-blur-xs">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-center sm:flex-row sm:px-6 sm:text-left">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-[#FFF3A9]">
+              Lo recaudado es a beneficio de la inscripción a campamento anual de
+              Jóvenes.
+            </p>
+            <p className="text-xs text-[#ECEAD9]/70">
+              Todas las piezas son únicas · Edición diciembre{' '}
+              {new Date().getFullYear()}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <a
+              href="https://instagram.com/180comayagua"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-[#FFF3A9]/35 bg-white/10 px-4 py-2 text-xs font-semibold text-[#FFF3A9] transition hover:bg-[#FFF3A9] hover:text-[#071A2F]"
+            >
+              <Instagram className="h-4 w-4" />
+              <span>@180comayagua</span>
+            </a>
+
+            {soldCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowSold((prev) => !prev)}
+                className="text-xs font-medium text-[#ECEAD9]/75 underline decoration-[#ECEAD9]/35 underline-offset-4 hover:text-[#FFF3A9] cursor-pointer"
+              >
+                {showSold
+                  ? 'Ocultar piezas ya vendidas'
+                  : `Ver piezas ya vendidas (${soldCount})`}
+              </button>
+            )}
+          </div>
+        </div>
+      </footer>
+
+      {/* Modales y Drawer */}
+      <ProductModal
+        product={activeProduct}
+        inCart={activeProduct ? cartIds.includes(activeProduct.id) : false}
+        onClose={() => setActiveProduct(null)}
+        onToggleCart={handleToggleCart}
+      />
+
+      <CartDrawer
+        isOpen={isCartOpen}
+        items={cartItems}
+        onClose={() => setIsCartOpen(false)}
+        onRemoveItem={handleRemoveFromCart}
+        onCheckout={() => {
+          setIsCartOpen(false);
+          setIsCheckoutOpen(true);
+        }}
+      />
+
+      <CheckoutModal
+        isOpen={isCheckoutOpen}
+        items={cartItems}
+        onClose={() => setIsCheckoutOpen(false)}
+        onSuccess={handleOrderSuccess}
+        onItemsUnavailable={handleItemsUnavailable}
+      />
+    </div>
+  );
+}
+
+export default App;

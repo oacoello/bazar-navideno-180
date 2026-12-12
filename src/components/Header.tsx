@@ -1,0 +1,110 @@
+import { useState } from 'react';
+import { Search, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { STORE_NAME } from '../config';
+
+interface HeaderProps {
+  cartCount: number;
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
+  onOpenCart: () => void;
+}
+
+export function Header({
+  cartCount,
+  searchQuery,
+  onSearchChange,
+  onOpenCart,
+}: HeaderProps) {
+  const [logoError, setLogoError] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-[#FFF3A9]/20 bg-[#2D6A4A]/95 backdrop-blur-md">
+      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-6">
+        {/* Izquierda: Buscador en desktop */}
+        <div className="flex items-center">
+          <div className="relative hidden w-full max-w-xs md:block">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#071A2F]/50" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Buscar artículos..."
+              className="w-full rounded-full border border-[#FFF3A9]/35 bg-[#ECEAD9] py-2 pl-10 pr-9 text-sm text-[#071A2F] placeholder:text-[#071A2F]/50 focus:border-[#FFF3A9] focus:outline-none focus:ring-2 focus:ring-[#FFF3A9]/35"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => onSearchChange('')}
+                aria-label="Limpiar búsqueda"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#071A2F]/50 hover:text-[#071A2F]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Centro: Logo grande centrado en #FFF3A9 sobre fondo verde */}
+        <a
+          href="#"
+          aria-label={STORE_NAME}
+          className="flex items-center justify-center focus:outline-none"
+        >
+          {!logoError ? (
+            <img
+              src="/logo.png"
+              alt={STORE_NAME}
+              onError={() => setLogoError(true)}
+              className="h-16 w-auto max-w-[220px] object-contain sm:h-24 sm:max-w-[300px]"
+            />
+          ) : (
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#FFF3A9] text-[#071A2F] shadow-xs">
+              <Sparkles className="h-7 w-7" strokeWidth={1.8} />
+            </div>
+          )}
+        </a>
+
+        {/* Derecha: Botón Carrito */}
+        <div className="flex items-center justify-end">
+          <button
+            type="button"
+            onClick={onOpenCart}
+            className="relative inline-flex items-center gap-2 rounded-full bg-[#FFF3A9] px-4 py-2.5 text-sm font-bold text-[#071A2F] shadow-xs transition hover:bg-[#ECEAD9] active:scale-[0.98] cursor-pointer"
+          >
+            <ShoppingBag className="h-4 w-4 text-[#2D6A4A]" />
+            <span className="hidden sm:inline">Carrito</span>
+            {cartCount > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D90D0D] px-1.5 text-xs font-bold text-white">
+                {cartCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Buscador móvil */}
+      <div className="border-t border-[#FFF3A9]/15 px-4 py-2.5 md:hidden">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#071A2F]/50" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Buscar artículos del bazar..."
+            className="w-full rounded-full border border-[#FFF3A9]/35 bg-[#ECEAD9] py-2 pl-10 pr-9 text-sm text-[#071A2F] placeholder:text-[#071A2F]/50 focus:border-[#FFF3A9] focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              aria-label="Limpiar búsqueda"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#071A2F]/50"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}

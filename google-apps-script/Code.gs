@@ -1,0 +1,322 @@
+/**
+ * BAZAR NAVIDENO - BACKEND EN GOOGLE APPS SCRIPT
+ */
+
+var SHEET_PRODUCTOS = 'Productos';
+var SHEET_VENTAS = 'Ventas';
+var RECEIPTS_FOLDER_NAME = 'Comprobantes Bazar Navideno';
+var TIMEZONE = 'America/Tegucigalpa';
+
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('🎄 Bazar Navideno')
+    .addItem('Inicializar hojas (Productos y Ventas)', 'inicializarHojas')
+    .addToUi();
+}
+
+function inicializarHojas() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // 1. Pestana Productos
+  var prodSheet = ss.getSheetByName(SHEET_PRODUCTOS);
+  if (!prodSheet) {
+    prodSheet = ss.insertSheet(SHEET_PRODUCTOS);
+  }
+
+  if (prodSheet.getLastRow() === 0) {
+    var prodHeaders = [
+      'ID',
+      'Nombre',
+      'Precio',
+      'Categoria',
+      'Descripcion',
+      'Fotos',
+      'Estado',
+    ];
+    prodSheet.getRange(1, 1, 1, prodHeaders.length).setValues([prodHeaders]);
+    prodSheet
+      .getRange(1, 1, 1, prodHeaders.length)
+      .setBackground('#1E2540')
+      .setFontColor('#FFF0A6')
+      .setFontWeight('bold');
+    prodSheet.setFrozenRows(1);
+
+    var foto1 =
+      'https://images.unsplash.com/photo-1576566588028-' +
+      '4147f3842f27?w=800, ' +
+      'https://images.unsplash.com/photo-1434389677669-' +
+      'e08b4cac3105?w=800';
+    var foto2 =
+      'https://images.unsplash.com/photo-1514228742587-' +
+      '6b1558fcca3d?w=800';
+
+    prodSheet.getRange(2, 1, 2, 7).setValues([
+      [
+        'BN-001',
+        'Sueter tejido crema',
+        680,
+        'Ropa',
+        'Sueter de punto grueso talla M. Pieza unica.',
+        foto1,
+        'Disponible',
+      ],
+      [
+        'BN-002',
+        'Set de tazas navidenas',
+        420,
+        'Hogar',
+        'Par de tazas artesanales de ceramica.',
+        foto2,
+        'Disponible',
+      ],
+    ]);
+  }
+
+  var statusRule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(['Disponible', 'Reservado', 'Agotado'], true)
+    .setAllowInvalid(false)
+    .build();
+  prodSheet.getRange('G2:G500').setDataValidation(statusRule);
+  prodSheet.getRange('C2:C500').setNumberFormat('"L "#,##0.00');
+
+  // 2. Pestana Ventas
+  var salesSheet = ss.getSheetByName(SHEET_VENTAS);
+  if (!salesSheet) {
+    salesSheet = ss.insertSheet(SHEET_VENTAS);
+  }
+
+  if (salesSheet.getLastRow() === 0) {
+    var salesHeaders = [
+      'Fecha y Hora',
+      'ID Pedido',
+      'Cliente',
+      'Telefono / WhatsApp',
+      'Cuenta BAC',
+      'IDs Articulos',
+      'Detalle Articulos',
+      'Total (L)',
+      'Comprobante (Drive)',
+      'Estado Pago',
+    ];
+    salesSheet
+      .getRange(1, 1, 1, salesHeaders.length)
+      .setValues([salesHeaders]);
+    salesSheet
+      .getRange(1, 1, 1, salesHeaders.length)
+      .setBackground('#1E2540')
+      .setFontColor('#FFF0A6')
+      .setFontWeight('bold');
+    salesSheet.setFrozenRows(1);
+  }
+
+  var paymentRule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(
+      ['Pendiente de verificar', 'Verificado', 'Entregado', 'Rechazado'],
+      true
+    )
+    .setAllowInvalid(false)
+    .build();
+  salesSheet.getRange('J2:J500').setDataValidation(paymentRule);
+  salesSheet.getRange('H2:H500').setNumberFormat('"L "#,##0.00');
+
+  SpreadsheetApp.getUi().alert(
+    'Listo! Se configuraron las pestanas Productos y Ventas.'
+  );
+}
+
+function doGet(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_PRODUCTOS);
+
+    if (!sheet || sheet.getLastRow() < 2) {
+      return jsonResponse({ ok: true, products: [] });
+    }
+
+    var values = sheet.getDataRange().getValues();
+    var products = [];
+
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      var id = String(row[0] || '').trim();
+      var name = String(row[1] || '').trim();
+      if (!id || !name) continue;
+
+      var rawPhotos = String(row[5] || '').trim();
+      var photos = rawPhotos
+        ? rawPhotos
+            .split(/[\n,]+/)
+            .map(function (u) {
+              return u.trim();
+            })
+            .filter(Boolean)
+        : [];
+
+      products.push({
+        id: id,
+        name: name,
+        price: Number(row[2]) || 0,
+        category: String(row[3] || 'General').trim(),
+        description: String(row[4] || '').trim(),
+        photos: photos,
+        status: String(row[6] || 'Disponible').trim(),
+      });
+    }
+
+    return jsonResponse({ ok: true, products: products });
+  } catch (err) {
+    return jsonResponse({
+      ok: false,
+      error: 'SERVER_ERROR',
+      message: err.message,
+    });
+  }
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+  } catch (err) {
+    return jsonResponse({
+      ok: false,
+      error: 'SERVER_ERROR',
+      message: 'El sistema esta ocupado. Intenta de nuevo en unos segundos.',
+    });
+  }
+
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var customerName = String(payload.customerName || '').trim();
+    var customerPhone = String(payload.customerPhone || '').trim();
+    var bacAccountUsed = String(payload.bacAccountUsed || '').trim();
+    var itemIds = Array.isArray(payload.itemIds) ? payload.itemIds : [];
+    var itemsSummary = String(payload.itemsSummary || '').trim();
+    var total = Number(payload.total) || 0;
+    var receiptBase64 = String(payload.receiptBase64 || '');
+    var receiptMimeType = String(payload.receiptMimeType || 'image/jpeg');
+    var receiptFileName = String(payload.receiptFileName || 'comprobante.jpg');
+
+    if (
+      !customerName ||
+      !customerPhone ||
+      itemIds.length === 0 ||
+      !receiptBase64
+    ) {
+      return jsonResponse({
+        ok: false,
+        error: 'INVALID_REQUEST',
+        message: 'Faltan datos obligatorios o la captura del comprobante.',
+      });
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var prodSheet = ss.getSheetByName(SHEET_PRODUCTOS);
+    var salesSheet = ss.getSheetByName(SHEET_VENTAS);
+
+    if (!prodSheet || !salesSheet) {
+      return jsonResponse({
+        ok: false,
+        error: 'SERVER_ERROR',
+        message: 'Faltan las pestanas Productos o Ventas en el Google Sheet.',
+      });
+    }
+
+    var prodValues = prodSheet.getDataRange().getValues();
+    var rowById = {};
+    for (var i = 1; i < prodValues.length; i++) {
+      var rowId = String(prodValues[i][0] || '').trim();
+      if (rowId) {
+        rowById[rowId] = {
+          rowNumber: i + 1,
+          status: String(prodValues[i][6] || 'Disponible').trim(),
+        };
+      }
+    }
+
+    var unavailableIds = [];
+    for (var j = 0; j < itemIds.length; j++) {
+      var requestedId = String(itemIds[j]).trim();
+      var entry = rowById[requestedId];
+      if (!entry || entry.status.toLowerCase() !== 'disponible') {
+        unavailableIds.push(requestedId);
+      }
+    }
+
+    if (unavailableIds.length > 0) {
+      return jsonResponse({
+        ok: false,
+        error: 'ITEMS_UNAVAILABLE',
+        unavailableIds: unavailableIds,
+        message:
+          'Algunas piezas de tu carrito acaban de ser compradas por ' +
+          'alguien mas y fueron retiradas.',
+      });
+    }
+
+    var orderId =
+      'BZ-' +
+      Utilities.formatDate(new Date(), TIMEZONE, 'MMdd-HHmm') +
+      '-' +
+      Math.floor(100 + Math.random() * 900);
+
+    var folder = getOrCreateFolder(RECEIPTS_FOLDER_NAME);
+    var decoded = Utilities.base64Decode(receiptBase64);
+    var safeFileName = orderId + '_' + receiptFileName;
+    var blob = Utilities.newBlob(decoded, receiptMimeType, safeFileName);
+    var file = folder.createFile(blob);
+    var fileUrl = file.getUrl();
+
+    for (var k = 0; k < itemIds.length; k++) {
+      var idToMark = String(itemIds[k]).trim();
+      var targetRow = rowById[idToMark].rowNumber;
+      prodSheet.getRange(targetRow, 7).setValue('Reservado');
+    }
+
+    var timestamp = Utilities.formatDate(
+      new Date(),
+      TIMEZONE,
+      'yyyy-MM-dd HH:mm:ss'
+    );
+
+    salesSheet.appendRow([
+      timestamp,
+      orderId,
+      customerName,
+      customerPhone,
+      bacAccountUsed,
+      itemIds.join(', '),
+      itemsSummary,
+      total,
+      fileUrl,
+      'Pendiente de verificar',
+    ]);
+
+    return jsonResponse({
+      ok: true,
+      orderId: orderId,
+    });
+  } catch (err) {
+    return jsonResponse({
+      ok: false,
+      error: 'SERVER_ERROR',
+      message: 'Error al procesar el pedido: ' + err.message,
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getOrCreateFolder(folderName) {
+  var folders = DriveApp.getFoldersByName(folderName);
+  if (folders.hasNext()) {
+    return folders.next();
+  }
+  return DriveApp.createFolder(folderName);
+}
+
+function jsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(
+    ContentService.MimeType.JSON
+  );
+}
