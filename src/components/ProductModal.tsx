@@ -84,11 +84,11 @@ export function ProductModal({
 
         {/* Galería de fotos */}
         <div className="flex flex-col bg-white p-4 sm:p-5">
-          <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#ECEAD9]">
+          <div className="relative mx-auto aspect-[3/4] w-full max-h-[68vh] overflow-hidden rounded-2xl bg-[#ECEAD9]">
             <SmartImage
               src={currentPhoto}
               alt={`${product.name} - foto ${activeIndex + 1}`}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-contain"
             />
 
             {photos.length > 1 && (
@@ -124,7 +124,7 @@ export function ProductModal({
                   key={`${photo}-${idx}`}
                   type="button"
                   onClick={() => setActiveIndex(idx)}
-                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition cursor-pointer ${
+                  className={`h-20 w-15 shrink-0 overflow-hidden rounded-xl border-2 transition cursor-pointer ${
                     idx === activeIndex
                       ? 'border-[#2D6A4A] ring-2 ring-[#2D6A4A]/25'
                       : 'border-transparent opacity-65 hover:opacity-100'

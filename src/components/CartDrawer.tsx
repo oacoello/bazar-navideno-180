@@ -71,7 +71,7 @@ export function CartDrawer({
                   key={item.id}
                   className="flex items-center gap-3.5 rounded-2xl border border-[#071A2F]/10 bg-white p-3 shadow-xs"
                 >
-                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#ECEAD9]">
+                  <div className="h-20 w-15 shrink-0 overflow-hidden rounded-xl bg-[#ECEAD9]">
                     <SmartImage
                       src={item.photos[0] || ''}
                       alt={item.name}

@@ -26,7 +26,7 @@ export function ProductCard({
       <button
         type="button"
         onClick={() => onOpen(product)}
-        className="relative aspect-square w-full overflow-hidden bg-[#ECEAD9] text-left focus:outline-none cursor-pointer"
+        className="relative aspect-[3/4] w-full overflow-hidden bg-[#ECEAD9] text-left focus:outline-none cursor-pointer"
       >
         <SmartImage
           src={coverPhoto}
