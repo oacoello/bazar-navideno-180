@@ -83,6 +83,17 @@ export function App() {
     }
   }, [cartIds]);
 
+  useEffect(() => {
+    const hasOverlay = Boolean(activeProduct || isCartOpen || isCheckoutOpen);
+    if (!hasOverlay) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [activeProduct, isCartOpen, isCheckoutOpen]);
+
   const availableProducts = useMemo(
     () => products.filter((p) => p.status === 'Disponible'),
     [products]

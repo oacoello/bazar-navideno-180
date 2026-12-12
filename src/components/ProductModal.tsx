@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -25,51 +25,76 @@ export function ProductModal({
   onToggleCart,
 }: ProductModalProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const carouselRef = useRef<HTMLDivElement>(null);
+
+  const scrollToSlide = useCallback((index: number, smooth = true) => {
+    const el = carouselRef.current;
+    if (!el) return;
+    el.scrollTo({
+      left: index * el.clientWidth,
+      behavior: smooth ? 'smooth' : 'auto',
+    });
+    setActiveIndex(index);
+  }, []);
 
   useEffect(() => {
     setActiveIndex(0);
+    if (carouselRef.current) {
+      carouselRef.current.scrollLeft = 0;
+    }
   }, [product?.id]);
 
   useEffect(() => {
     if (!product) return;
 
+    const total = product.photos.length;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
-      } else if (e.key === 'ArrowRight' && product.photos.length > 1) {
-        setActiveIndex((prev) => (prev + 1) % product.photos.length);
-      } else if (e.key === 'ArrowLeft' && product.photos.length > 1) {
-        setActiveIndex(
-          (prev) => (prev - 1 + product.photos.length) % product.photos.length
-        );
+      } else if (e.key === 'ArrowRight' && total > 1) {
+        const nextIdx = (activeIndex + 1) % total;
+        scrollToSlide(nextIdx);
+      } else if (e.key === 'ArrowLeft' && total > 1) {
+        const prevIdx = (activeIndex - 1 + total) % total;
+        scrollToSlide(prevIdx);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [product, onClose]);
+  }, [product, activeIndex, onClose, scrollToSlide]);
 
   if (!product) return null;
 
   const photos = product.photos.length > 0 ? product.photos : [''];
-  const currentPhoto = photos[activeIndex] || photos[0] || '';
   const isAvailable = product.status === 'Disponible';
 
+  const handleCarouselScroll = () => {
+    const el = carouselRef.current;
+    if (!el || el.clientWidth === 0) return;
+    const index = Math.round(el.scrollLeft / el.clientWidth);
+    if (index !== activeIndex && index >= 0 && index < photos.length) {
+      setActiveIndex(index);
+    }
+  };
+
   const handlePrev = () => {
-    setActiveIndex((prev) => (prev - 1 + photos.length) % photos.length);
+    const prevIdx = (activeIndex - 1 + photos.length) % photos.length;
+    scrollToSlide(prevIdx);
   };
 
   const handleNext = () => {
-    setActiveIndex((prev) => (prev + 1) % photos.length);
+    const nextIdx = (activeIndex + 1) % photos.length;
+    scrollToSlide(nextIdx);
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#071A2F]/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#071A2F]/65 p-3 sm:p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="relative grid max-h-[90vh] w-full max-w-4xl grid-cols-1 overflow-hidden rounded-3xl bg-[#ECEAD9] shadow-2xl md:grid-cols-2"
+        className="relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-y-auto overscroll-contain rounded-3xl bg-[#ECEAD9] shadow-2xl md:grid md:grid-cols-2 md:overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Botón cerrar */}
@@ -77,19 +102,32 @@ export function ProductModal({
           type="button"
           onClick={onClose}
           aria-label="Cerrar detalle"
-          className="absolute right-3.5 top-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#071A2F] shadow-sm transition hover:bg-white cursor-pointer"
+          className="absolute right-3.5 top-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#071A2F] shadow-sm transition hover:bg-white cursor-pointer"
         >
           <X className="h-5 w-5" />
         </button>
 
-        {/* Galería de fotos */}
-        <div className="flex flex-col bg-white p-4 sm:p-5">
-          <div className="relative mx-auto aspect-[3/4] w-full max-h-[68vh] overflow-hidden rounded-2xl bg-[#ECEAD9]">
-            <SmartImage
-              src={currentPhoto}
-              alt={`${product.name} - foto ${activeIndex + 1}`}
-              className="h-full w-full object-contain"
-            />
+        {/* Carrusel de fotos estilo Instagram (deslizable en móvil y con flechas) */}
+        <div className="flex shrink-0 flex-col bg-white p-4 sm:p-5">
+          <div className="relative mx-auto w-full overflow-hidden rounded-2xl bg-[#ECEAD9]">
+            <div
+              ref={carouselRef}
+              onScroll={handleCarouselScroll}
+              className="no-scrollbar flex w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth"
+            >
+              {photos.map((photo, idx) => (
+                <div
+                  key={`${photo}-${idx}`}
+                  className="aspect-[3/4] max-h-[56dvh] w-full shrink-0 snap-center md:max-h-[68vh]"
+                >
+                  <SmartImage
+                    src={photo}
+                    alt={`${product.name} - foto ${idx + 1}`}
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+              ))}
+            </div>
 
             {photos.length > 1 && (
               <>
@@ -97,7 +135,7 @@ export function ProductModal({
                   type="button"
                   onClick={handlePrev}
                   aria-label="Foto anterior"
-                  className="absolute left-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#071A2F]/75 text-white transition hover:bg-[#071A2F] cursor-pointer"
+                  className="absolute left-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#071A2F]/75 text-white transition hover:bg-[#071A2F] sm:flex cursor-pointer"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
@@ -105,12 +143,28 @@ export function ProductModal({
                   type="button"
                   onClick={handleNext}
                   aria-label="Siguiente foto"
-                  className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#071A2F]/75 text-white transition hover:bg-[#071A2F] cursor-pointer"
+                  className="absolute right-2.5 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#071A2F]/75 text-white transition hover:bg-[#071A2F] sm:flex cursor-pointer"
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-[#071A2F]/80 px-3 py-1 text-xs font-medium text-white">
+
+                {/* Contador arriba a la izquierda */}
+                <div className="pointer-events-none absolute left-3 top-3 rounded-full bg-[#071A2F]/80 px-2.5 py-1 text-[11px] font-semibold text-white">
                   {activeIndex + 1} / {photos.length}
+                </div>
+
+                {/* Puntos estilo Instagram */}
+                <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-[#071A2F]/55 px-2.5 py-1.5 backdrop-blur-xs">
+                  {photos.map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={`h-1.5 rounded-full transition-all ${
+                        idx === activeIndex
+                          ? 'w-4 bg-[#FFF3A9]'
+                          : 'w-1.5 bg-white/60'
+                      }`}
+                    />
+                  ))}
                 </div>
               </>
             )}
@@ -121,9 +175,9 @@ export function ProductModal({
             <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
               {photos.map((photo, idx) => (
                 <button
-                  key={`${photo}-${idx}`}
+                  key={`${photo}-thumb-${idx}`}
                   type="button"
-                  onClick={() => setActiveIndex(idx)}
+                  onClick={() => scrollToSlide(idx)}
                   className={`h-20 w-15 shrink-0 overflow-hidden rounded-xl border-2 transition cursor-pointer ${
                     idx === activeIndex
                       ? 'border-[#2D6A4A] ring-2 ring-[#2D6A4A]/25'
@@ -142,7 +196,7 @@ export function ProductModal({
         </div>
 
         {/* Detalles del producto */}
-        <div className="flex flex-col overflow-y-auto p-6 sm:p-8">
+        <div className="flex flex-col p-6 sm:p-8 md:overflow-y-auto md:overscroll-contain">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-[#2D6A4A]/12 px-3 py-1 text-xs font-semibold text-[#2D6A4A]">
               {product.category}
