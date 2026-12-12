@@ -20,8 +20,8 @@ export const BAC_ACCOUNTS: BacAccount[] = [
   {
     id: 'bac-angel',
     bank: 'BAC Credomatic',
-    accountNumber: '751758781',
-    holderName: 'Angel Gustavo Florentino Donaire',
+    accountNumber: '791648180',
+    holderName: 'ANGEL GUSTAVO FLORENTINO DONAIRE',
     currency: 'Lempiras (HNL)',
     accountType: 'Cuenta en Moneda Local',
   },
