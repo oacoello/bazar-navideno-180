@@ -6,10 +6,11 @@ import {
   Copy,
   ImagePlus,
   Loader2,
+  MessageCircle,
   Upload,
   X,
 } from 'lucide-react';
-import { BAC_ACCOUNTS } from '../config';
+import { BAC_ACCOUNTS, WHATSAPP_CONTACTS } from '../config';
 import { submitOrder } from '../services/api';
 import { Product } from '../types';
 import { formatLempiras } from '../utils/format';
@@ -204,6 +205,36 @@ export function CheckoutModal({
               <span className="mt-0.5 block text-lg font-bold text-[#071A2F]">
                 {orderId}
               </span>
+            </div>
+
+            <div className="mt-6 rounded-2xl border border-[#071A2F]/10 bg-white p-4">
+              <p className="text-xs font-semibold text-[#071A2F]/80">
+                Si tienes dudas o consultas, puedes escribirnos
+              </p>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {WHATSAPP_CONTACTS.map((contact) => {
+                  const message = encodeURIComponent(
+                    `Hola ${contact.name}, tengo una consulta sobre mi pedido ${orderId} del Bazar Navideño.`
+                  );
+                  return (
+                    <a
+                      key={contact.waNumber}
+                      href={`https://wa.me/${contact.waNumber}?text=${message}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 rounded-xl bg-[#2D6A4A] px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-[#2D6A4A]/90"
+                    >
+                      <MessageCircle className="h-4 w-4 shrink-0" />
+                      <span className="text-left leading-tight">
+                        <span className="block">{contact.name}</span>
+                        <span className="font-medium text-[#ECEAD9]/90">
+                          {contact.displayPhone}
+                        </span>
+                      </span>
+                    </a>
+                  );
+                })}
+              </div>
             </div>
 
             <button

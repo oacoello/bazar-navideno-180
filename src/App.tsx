@@ -4,6 +4,7 @@ import {
   Info,
   Instagram,
   Loader2,
+  MessageCircle,
   RefreshCw,
   ShoppingBag,
 } from 'lucide-react';
@@ -14,6 +15,7 @@ import { Hero } from './components/Hero';
 import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
 import { Snowfall } from './components/Snowfall';
+import { WHATSAPP_CONTACTS } from './config';
 import { fetchProducts } from './services/api';
 import { Product } from './types';
 
@@ -338,16 +340,33 @@ export function App() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <a
-              href="https://instagram.com/180comayagua"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-[#FFF3A9]/35 bg-white/10 px-4 py-2 text-xs font-semibold text-[#FFF3A9] transition hover:bg-[#FFF3A9] hover:text-[#071A2F]"
-            >
-              <Instagram className="h-4 w-4" />
-              <span>@180comayagua</span>
-            </a>
+          <div className="flex flex-col items-center gap-3 sm:items-end">
+            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:justify-end">
+              {WHATSAPP_CONTACTS.map((contact) => (
+                <a
+                  key={contact.waNumber}
+                  href={`https://wa.me/${contact.waNumber}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#6D9F7E]/50 bg-[#2D6A4A]/40 px-3.5 py-2 text-xs font-semibold text-[#ECEAD9] transition hover:bg-[#2D6A4A] hover:text-white"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 text-[#FFF3A9]" />
+                  <span>
+                    {contact.name}: {contact.displayPhone}
+                  </span>
+                </a>
+              ))}
+
+              <a
+                href="https://instagram.com/180comayagua"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-[#FFF3A9]/35 bg-white/10 px-4 py-2 text-xs font-semibold text-[#FFF3A9] transition hover:bg-[#FFF3A9] hover:text-[#071A2F]"
+              >
+                <Instagram className="h-4 w-4" />
+                <span>@180comayagua</span>
+              </a>
+            </div>
 
             {soldCount > 0 && (
               <button

@@ -19,6 +19,12 @@ export interface BacAccount {
   accountType: string;
 }
 
+export interface WhatsAppContact {
+  name: string;
+  displayPhone: string;
+  waNumber: string;
+}
+
 export interface OrderSubmission {
   customerName: string;
   customerPhone: string;
