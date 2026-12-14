@@ -21,10 +21,24 @@ import { Product } from './types';
 
 const CART_STORAGE_KEY = 'bazar_navideno_cart_ids';
 
-type SortOption = 'default' | 'price-asc' | 'price-desc';
+type SortOption = 'random' | 'recent' | 'price-asc' | 'price-desc';
+
+function buildShuffleOrder(items: Product[]): Record<string, number> {
+  const ids = items.map((p) => p.id);
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+  }
+  const order: Record<string, number> = {};
+  ids.forEach((id, idx) => {
+    order[id] = idx;
+  });
+  return order;
+}
 
 export function App() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [shuffleOrder, setShuffleOrder] = useState<Record<string, number>>({});
   const [isDemo, setIsDemo] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +54,7 @@ export function App() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Todas');
-  const [sortBy, setSortBy] = useState<SortOption>('default');
+  const [sortBy, setSortBy] = useState<SortOption>('random');
   const [showSold, setShowSold] = useState(false);
 
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
@@ -53,6 +67,7 @@ export function App() {
     try {
       const result = await fetchProducts();
       setProducts(result.products);
+      setShuffleOrder(buildShuffleOrder(result.products));
       setIsDemo(result.isDemo);
 
       // Limpiar del carrito artículos que ya no estén disponibles
@@ -129,6 +144,14 @@ export function App() {
       return true;
     });
 
+    if (sortBy === 'random') {
+      return [...list].sort(
+        (a, b) => (shuffleOrder[a.id] ?? 0) - (shuffleOrder[b.id] ?? 0)
+      );
+    }
+    if (sortBy === 'recent') {
+      return [...list].reverse();
+    }
     if (sortBy === 'price-asc') {
       return [...list].sort((a, b) => a.price - b.price);
     }
@@ -136,7 +159,7 @@ export function App() {
       return [...list].sort((a, b) => b.price - a.price);
     }
     return list;
-  }, [products, showSold, selectedCategory, searchQuery, sortBy]);
+  }, [products, shuffleOrder, showSold, selectedCategory, searchQuery, sortBy]);
 
   const cartItems = useMemo(() => {
     const byId = new Map(products.map((p) => [p.id, p]));
@@ -246,7 +269,8 @@ export function App() {
                 aria-label="Ordenar catálogo"
                 className="rounded-full border border-[#FFF3A9]/30 bg-[#ECEAD9] px-3.5 py-1.5 text-xs font-semibold text-[#071A2F] focus:border-[#FFF3A9] focus:outline-none cursor-pointer"
               >
-                <option value="default">Orden sugerido</option>
+                <option value="random">Descubrir (aleatorio)</option>
+                <option value="recent">Más recientes</option>
                 <option value="price-asc">Precio: menor a mayor</option>
                 <option value="price-desc">Precio: mayor a menor</option>
               </select>
