@@ -355,8 +355,8 @@ export function App() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-center sm:flex-row sm:px-6 sm:text-left">
           <div className="space-y-1">
             <p className="text-sm font-semibold text-[#FFF3A9]">
-              Lo recaudado es a beneficio de la inscripción a campamento anual de
-              Jóvenes.
+              Lo recaudado es a beneficio del transporte de los jóvenes hacia el
+              campamento 180.
             </p>
             <p className="text-xs text-[#ECEAD9]/70">
               Todas las piezas son únicas · Edición diciembre{' '}
