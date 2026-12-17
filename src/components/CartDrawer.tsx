@@ -113,15 +113,14 @@ export function CartDrawer({
               </span>
             </div>
             <p className="mt-1.5 text-xs text-[#071A2F]/60">
-              Las piezas se reservan automáticamente al enviar tu comprobante
-              de transferencia BAC.
+              Las piezas se reservan automáticamente al confirmar tu pedido.
             </p>
             <button
               type="button"
               onClick={onCheckout}
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#D90D0D] px-5 py-3.5 text-base font-bold text-white shadow-sm transition hover:bg-[#D90D0D]/90 active:scale-[0.99] cursor-pointer"
             >
-              <span>Enviar comprobante BAC</span>
+              <span>Pagar</span>
               <ArrowRight className="h-5 w-5" />
             </button>
           </div>

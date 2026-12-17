@@ -111,6 +111,52 @@ export function App() {
     };
   }, [activeProduct, isCartOpen, isCheckoutOpen]);
 
+  // Manejar gesto de "swipe hacia atrás" en teléfono para cerrar modales sin salir de la página
+  useEffect(() => {
+    const handlePopState = () => {
+      setActiveProduct(null);
+      setIsCartOpen(false);
+      setIsCheckoutOpen(false);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const openProductModal = useCallback((product: Product) => {
+    if (!window.history.state?.overlay) {
+      window.history.pushState({ overlay: 'product' }, '');
+    } else {
+      window.history.replaceState({ overlay: 'product' }, '');
+    }
+    setActiveProduct(product);
+  }, []);
+
+  const openCartDrawer = useCallback(() => {
+    if (!window.history.state?.overlay) {
+      window.history.pushState({ overlay: 'cart' }, '');
+    } else {
+      window.history.replaceState({ overlay: 'cart' }, '');
+    }
+    setIsCartOpen(true);
+  }, []);
+
+  const openCheckoutFromCart = useCallback(() => {
+    window.history.replaceState({ overlay: 'checkout' }, '');
+    setIsCartOpen(false);
+    setIsCheckoutOpen(true);
+  }, []);
+
+  const closeActiveOverlay = useCallback(() => {
+    if (window.history.state?.overlay) {
+      window.history.back();
+    } else {
+      setActiveProduct(null);
+      setIsCartOpen(false);
+      setIsCheckoutOpen(false);
+    }
+  }, []);
+
   const availableProducts = useMemo(
     () => products.filter((p) => p.status === 'Disponible'),
     [products]
@@ -210,7 +256,7 @@ export function App() {
         cartCount={cartItems.length}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenCart={openCartDrawer}
       />
 
       <main className="relative z-10 flex-1 pb-16">
@@ -341,7 +387,7 @@ export function App() {
                   key={product.id}
                   product={product}
                   inCart={cartIds.includes(product.id)}
-                  onOpen={setActiveProduct}
+                  onOpen={openProductModal}
                   onToggleCart={handleToggleCart}
                 />
               ))}
@@ -411,25 +457,22 @@ export function App() {
       <ProductModal
         product={activeProduct}
         inCart={activeProduct ? cartIds.includes(activeProduct.id) : false}
-        onClose={() => setActiveProduct(null)}
+        onClose={closeActiveOverlay}
         onToggleCart={handleToggleCart}
       />
 
       <CartDrawer
         isOpen={isCartOpen}
         items={cartItems}
-        onClose={() => setIsCartOpen(false)}
+        onClose={closeActiveOverlay}
         onRemoveItem={handleRemoveFromCart}
-        onCheckout={() => {
-          setIsCartOpen(false);
-          setIsCheckoutOpen(true);
-        }}
+        onCheckout={openCheckoutFromCart}
       />
 
       <CheckoutModal
         isOpen={isCheckoutOpen}
         items={cartItems}
-        onClose={() => setIsCheckoutOpen(false)}
+        onClose={closeActiveOverlay}
         onSuccess={handleOrderSuccess}
         onItemsUnavailable={handleItemsUnavailable}
       />

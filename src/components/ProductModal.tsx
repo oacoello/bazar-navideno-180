@@ -260,8 +260,8 @@ export function ProductModal({
             )}
 
             <p className="mt-3 text-center text-xs text-[#071A2F]/60">
-              Al finalizar tu compra podrás transferir a BAC y subir tu
-              comprobante.
+              Al finalizar tu compra podrás pagar en efectivo, transferencia BAC
+              o ambos.
             </p>
           </div>
         </div>

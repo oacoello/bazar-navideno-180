@@ -111,7 +111,13 @@ function inicializarHojas() {
 
   var paymentRule = SpreadsheetApp.newDataValidation()
     .requireValueInList(
-      ['Pendiente de verificar', 'Verificado', 'Entregado', 'Rechazado'],
+      [
+        'Pendiente de verificar',
+        'Pendiente (Efectivo)',
+        'Verificado',
+        'Entregado',
+        'Rechazado',
+      ],
       true
     )
     .setAllowInvalid(false)
@@ -189,6 +195,9 @@ function doPost(e) {
     var payload = JSON.parse(e.postData.contents);
     var customerName = String(payload.customerName || '').trim();
     var customerPhone = String(payload.customerPhone || '').trim();
+    var paymentMethod = String(payload.paymentMethod || 'transferencia')
+      .trim()
+      .toLowerCase();
     var bacAccountUsed = String(payload.bacAccountUsed || '').trim();
     var itemIds = Array.isArray(payload.itemIds) ? payload.itemIds : [];
     var itemsSummary = String(payload.itemsSummary || '').trim();
@@ -196,12 +205,13 @@ function doPost(e) {
     var receiptBase64 = String(payload.receiptBase64 || '');
     var receiptMimeType = String(payload.receiptMimeType || 'image/jpeg');
     var receiptFileName = String(payload.receiptFileName || 'comprobante.jpg');
+    var needsReceipt = paymentMethod !== 'efectivo';
 
     if (
       !customerName ||
       !customerPhone ||
       itemIds.length === 0 ||
-      !receiptBase64
+      (needsReceipt && !receiptBase64)
     ) {
       return jsonResponse({
         ok: false,
@@ -260,12 +270,15 @@ function doPost(e) {
       '-' +
       Math.floor(100 + Math.random() * 900);
 
-    var folder = getOrCreateFolder(RECEIPTS_FOLDER_NAME);
-    var decoded = Utilities.base64Decode(receiptBase64);
-    var safeFileName = orderId + '_' + receiptFileName;
-    var blob = Utilities.newBlob(decoded, receiptMimeType, safeFileName);
-    var file = folder.createFile(blob);
-    var fileUrl = file.getUrl();
+    var fileUrl = 'Pago en efectivo (sin comprobante)';
+    if (receiptBase64) {
+      var folder = getOrCreateFolder(RECEIPTS_FOLDER_NAME);
+      var decoded = Utilities.base64Decode(receiptBase64);
+      var safeFileName = orderId + '_' + receiptFileName;
+      var blob = Utilities.newBlob(decoded, receiptMimeType, safeFileName);
+      var file = folder.createFile(blob);
+      fileUrl = file.getUrl();
+    }
 
     for (var k = 0; k < itemIds.length; k++) {
       var idToMark = String(itemIds[k]).trim();
@@ -279,6 +292,11 @@ function doPost(e) {
       'yyyy-MM-dd HH:mm:ss'
     );
 
+    var initialPaymentStatus =
+      paymentMethod === 'efectivo'
+        ? 'Pendiente (Efectivo)'
+        : 'Pendiente de verificar';
+
     salesSheet.appendRow([
       timestamp,
       orderId,
@@ -289,7 +307,7 @@ function doPost(e) {
       itemsSummary,
       total,
       fileUrl,
-      'Pendiente de verificar',
+      initialPaymentStatus,
     ]);
 
     return jsonResponse({

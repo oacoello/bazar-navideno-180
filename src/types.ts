@@ -25,13 +25,18 @@ export interface WhatsAppContact {
   waNumber: string;
 }
 
+export type PaymentMethod = 'transferencia' | 'efectivo' | 'ambos';
+
 export interface OrderSubmission {
   customerName: string;
   customerPhone: string;
+  paymentMethod: PaymentMethod;
   bacAccountUsed: string;
   itemIds: string[];
   itemsSummary: string;
   total: number;
+  transferTotal: number;
+  cashTotal: number;
   receiptBase64: string;
   receiptMimeType: string;
   receiptFileName: string;
