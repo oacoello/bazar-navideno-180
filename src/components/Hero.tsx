@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
+import { BAZAAR_OPENING_TIME } from '../config';
 
 interface HeroProps {
   availableCount: number;
 }
 
-interface TimeLeft {
+export interface TimeLeft {
   days: number;
   hours: number;
   minutes: number;
@@ -13,12 +14,8 @@ interface TimeLeft {
   expired: boolean;
 }
 
-function getDeadline(): number {
-  return new Date('2026-12-20T00:00:00-06:00').getTime();
-}
-
-function calculateTimeLeft(): TimeLeft {
-  const diff = getDeadline() - Date.now();
+export function calculateTimeLeft(): TimeLeft {
+  const diff = BAZAAR_OPENING_TIME - Date.now();
   if (diff <= 0) {
     return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true };
   }
@@ -32,11 +29,7 @@ function calculateTimeLeft(): TimeLeft {
   };
 }
 
-function pad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-export function Hero({ availableCount }: HeroProps) {
+export function useOpeningCountdown(): TimeLeft {
   const [timeLeft, setTimeLeft] = useState<TimeLeft>(() =>
     calculateTimeLeft()
   );
@@ -47,6 +40,63 @@ export function Hero({ availableCount }: HeroProps) {
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  return timeLeft;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+export function CountdownTiles({
+  timeLeft,
+  compact = false,
+}: {
+  timeLeft: TimeLeft;
+  compact?: boolean;
+}) {
+  if (timeLeft.expired) {
+    return (
+      <span className="rounded-full bg-[#2D6A4A] px-5 py-2 text-sm font-bold text-white">
+        ¡El bazar ya está abierto!
+      </span>
+    );
+  }
+
+  return (
+    <div className="flex items-center justify-center gap-2 sm:gap-3">
+      {[
+        { label: 'Días', value: pad2(timeLeft.days) },
+        { label: 'Horas', value: pad2(timeLeft.hours) },
+        { label: 'Min', value: pad2(timeLeft.minutes) },
+        { label: 'Seg', value: pad2(timeLeft.seconds) },
+      ].map((unit) => (
+        <div
+          key={unit.label}
+          className={`flex flex-col items-center rounded-2xl border border-[#FFF3A9]/25 bg-[#071A2F] text-white shadow-sm ${
+            compact
+              ? 'min-w-[60px] px-2.5 py-2 sm:min-w-[70px] sm:px-3.5 sm:py-2.5'
+              : 'min-w-[66px] px-3 py-2.5 sm:min-w-[82px] sm:px-4 sm:py-3'
+          }`}
+        >
+          <span
+            className={`font-extrabold leading-none tabular-nums text-[#FFF3A9] ${
+              compact ? 'text-xl sm:text-3xl' : 'text-2xl sm:text-4xl'
+            }`}
+          >
+            {unit.value}
+          </span>
+          <span className="mt-1 text-[10px] font-bold uppercase tracking-wider text-[#76AFDD] sm:text-xs">
+            {unit.label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Hero({ availableCount }: HeroProps) {
+  const timeLeft = useOpeningCountdown();
 
   return (
     <section className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
@@ -59,9 +109,8 @@ export function Hero({ availableCount }: HeroProps) {
             {availableCount === 1 ? 'pieza disponible' : 'piezas disponibles'}
           </div>
           <p className="text-base font-semibold leading-relaxed text-[#071A2F] sm:text-lg">
-            Elige el artículo, transfiere a cuenta{' '}
-            <span className="font-bold text-[#2D6A4A]">BAC</span>, sube captura
-            y pon tus datos para entrega.
+            Elige lo que más te gusta, elige cómo pagarlo y envía tus datos de
+            entrega. Así de fácil.
           </p>
         </div>
 
@@ -72,32 +121,7 @@ export function Hero({ availableCount }: HeroProps) {
             <span>Apertura de Bazar en...</span>
           </div>
 
-          {timeLeft.expired ? (
-            <span className="rounded-full bg-[#2D6A4A] px-5 py-2 text-sm font-bold text-white">
-              ¡El bazar ya está abierto!
-            </span>
-          ) : (
-            <div className="flex items-center gap-2 sm:gap-3">
-              {[
-                { label: 'Días', value: pad2(timeLeft.days) },
-                { label: 'Horas', value: pad2(timeLeft.hours) },
-                { label: 'Min', value: pad2(timeLeft.minutes) },
-                { label: 'Seg', value: pad2(timeLeft.seconds) },
-              ].map((unit) => (
-                <div
-                  key={unit.label}
-                  className="flex min-w-[66px] flex-col items-center rounded-2xl border border-[#FFF3A9]/25 bg-[#071A2F] px-3 py-2.5 text-white shadow-sm sm:min-w-[82px] sm:px-4 sm:py-3"
-                >
-                  <span className="text-2xl font-extrabold leading-none tabular-nums text-[#FFF3A9] sm:text-4xl">
-                    {unit.value}
-                  </span>
-                  <span className="mt-1 text-[10px] font-bold uppercase tracking-wider text-[#76AFDD] sm:text-xs">
-                    {unit.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+          <CountdownTiles timeLeft={timeLeft} />
         </div>
       </div>
     </section>

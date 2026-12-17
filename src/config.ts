@@ -4,6 +4,10 @@ export const STORE_NAME = 'Bazar Navideño';
 export const STORE_TAGLINE = 'Piezas únicas de temporada';
 export const CURRENCY_SYMBOL = 'L';
 
+// Apertura oficial: Domingo 20 de diciembre de 2026, 12:00 AM (Hora Honduras UTC-6)
+export const BAZAAR_OPENING_ISO = '2026-12-20T00:00:00-06:00';
+export const BAZAAR_OPENING_TIME = new Date(BAZAAR_OPENING_ISO).getTime();
+
 export const APPS_SCRIPT_URL = (
   import.meta.env.VITE_APPS_SCRIPT_URL || ''
 ).trim();

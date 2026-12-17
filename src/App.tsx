@@ -12,10 +12,14 @@ import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import {
+  CartLockedModal,
+  WelcomeOpeningModal,
+} from './components/OpeningModals';
 import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
 import { Snowfall } from './components/Snowfall';
-import { WHATSAPP_CONTACTS } from './config';
+import { BAZAAR_OPENING_TIME, WHATSAPP_CONTACTS } from './config';
 import { fetchProducts } from './services/api';
 import { Product } from './types';
 
@@ -61,6 +65,14 @@ export function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
 
+  const [isBeforeOpening, setIsBeforeOpening] = useState(
+    () => Date.now() < BAZAAR_OPENING_TIME
+  );
+  const [showWelcomeModal, setShowWelcomeModal] = useState(
+    () => Date.now() < BAZAAR_OPENING_TIME
+  );
+  const [showCartLockedModal, setShowCartLockedModal] = useState(false);
+
   const loadCatalog = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -101,7 +113,25 @@ export function App() {
   }, [cartIds]);
 
   useEffect(() => {
-    const hasOverlay = Boolean(activeProduct || isCartOpen || isCheckoutOpen);
+    if (!isBeforeOpening) return;
+    const timer = setInterval(() => {
+      if (Date.now() >= BAZAAR_OPENING_TIME) {
+        setIsBeforeOpening(false);
+        setShowWelcomeModal(false);
+        setShowCartLockedModal(false);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isBeforeOpening]);
+
+  useEffect(() => {
+    const hasOverlay = Boolean(
+      activeProduct ||
+        isCartOpen ||
+        isCheckoutOpen ||
+        showWelcomeModal ||
+        showCartLockedModal
+    );
     if (!hasOverlay) return;
 
     const prevOverflow = document.body.style.overflow;
@@ -109,7 +139,13 @@ export function App() {
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [activeProduct, isCartOpen, isCheckoutOpen]);
+  }, [
+    activeProduct,
+    isCartOpen,
+    isCheckoutOpen,
+    showWelcomeModal,
+    showCartLockedModal,
+  ]);
 
   // Manejar gesto de "swipe hacia atrás" en teléfono para cerrar modales sin salir de la página
   useEffect(() => {
@@ -117,6 +153,8 @@ export function App() {
       setActiveProduct(null);
       setIsCartOpen(false);
       setIsCheckoutOpen(false);
+      setShowWelcomeModal(false);
+      setShowCartLockedModal(false);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -133,13 +171,23 @@ export function App() {
   }, []);
 
   const openCartDrawer = useCallback(() => {
+    if (isBeforeOpening) {
+      if (!window.history.state?.overlay) {
+        window.history.pushState({ overlay: 'cart-locked' }, '');
+      } else {
+        window.history.replaceState({ overlay: 'cart-locked' }, '');
+      }
+      setShowCartLockedModal(true);
+      return;
+    }
+
     if (!window.history.state?.overlay) {
       window.history.pushState({ overlay: 'cart' }, '');
     } else {
       window.history.replaceState({ overlay: 'cart' }, '');
     }
     setIsCartOpen(true);
-  }, []);
+  }, [isBeforeOpening]);
 
   const openCheckoutFromCart = useCallback(() => {
     window.history.replaceState({ overlay: 'checkout' }, '');
@@ -154,6 +202,8 @@ export function App() {
       setActiveProduct(null);
       setIsCartOpen(false);
       setIsCheckoutOpen(false);
+      setShowWelcomeModal(false);
+      setShowCartLockedModal(false);
     }
   }, []);
 
@@ -475,6 +525,16 @@ export function App() {
         onClose={closeActiveOverlay}
         onSuccess={handleOrderSuccess}
         onItemsUnavailable={handleItemsUnavailable}
+      />
+
+      <WelcomeOpeningModal
+        isOpen={showWelcomeModal}
+        onClose={() => setShowWelcomeModal(false)}
+      />
+
+      <CartLockedModal
+        isOpen={showCartLockedModal}
+        onClose={closeActiveOverlay}
       />
     </div>
   );
