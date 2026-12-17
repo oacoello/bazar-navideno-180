@@ -14,8 +14,7 @@ interface TimeLeft {
 }
 
 function getDeadline(): number {
-  const year = new Date().getFullYear();
-  return new Date(`${year}-12-29T21:00:00-06:00`).getTime();
+  return new Date('2026-12-20T00:00:00-06:00').getTime();
 }
 
 function calculateTimeLeft(): TimeLeft {
@@ -66,16 +65,16 @@ export function Hero({ availableCount }: HeroProps) {
           </p>
         </div>
 
-        {/* Cuenta regresiva grande al 29 de diciembre 9:00 PM */}
+        {/* Cuenta regresiva grande a la apertura del bazar este domingo */}
         <div className="flex shrink-0 flex-col items-center gap-2.5">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#D90D0D] sm:text-sm">
             <Clock className="h-4 w-4" />
-            <span>Cierra el 29 de diciembre · 9:00 PM</span>
+            <span>Apertura de Bazar en...</span>
           </div>
 
           {timeLeft.expired ? (
-            <span className="rounded-full bg-[#D90D0D] px-5 py-2 text-sm font-bold text-white">
-              El bazar ha cerrado
+            <span className="rounded-full bg-[#2D6A4A] px-5 py-2 text-sm font-bold text-white">
+              ¡El bazar ya está abierto!
             </span>
           ) : (
             <div className="flex items-center gap-2 sm:gap-3">

@@ -271,7 +271,7 @@ function doPost(e) {
       Math.floor(100 + Math.random() * 900);
 
     var fileUrl = 'Pago en efectivo (sin comprobante)';
-    if (receiptBase64) {
+    if (paymentMethod !== 'efectivo' && receiptBase64) {
       var folder = getOrCreateFolder(RECEIPTS_FOLDER_NAME);
       var decoded = Utilities.base64Decode(receiptBase64);
       var safeFileName = orderId + '_' + receiptFileName;
@@ -292,10 +292,7 @@ function doPost(e) {
       'yyyy-MM-dd HH:mm:ss'
     );
 
-    var initialPaymentStatus =
-      paymentMethod === 'efectivo'
-        ? 'Pendiente (Efectivo)'
-        : 'Pendiente de verificar';
+    var initialPaymentStatus = 'Pendiente de verificar';
 
     salesSheet.appendRow([
       timestamp,

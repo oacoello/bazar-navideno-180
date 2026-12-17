@@ -19,6 +19,10 @@ import { PaymentMethod, Product } from '../types';
 import { formatLempiras } from '../utils/format';
 import { compressReceiptImage } from '../utils/image';
 
+// PNG transparente 1x1 para compatibilidad con despliegues previos de Apps Script en pagos en efectivo
+const CASH_PLACEHOLDER_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
 interface CheckoutModalProps {
   isOpen: boolean;
   items: Product[];
@@ -219,11 +223,16 @@ export function CheckoutModal({
         total,
         transferTotal,
         cashTotal,
-        receiptBase64: needsReceipt && receiptData ? receiptData.base64 : '',
+        receiptBase64:
+          needsReceipt && receiptData
+            ? receiptData.base64
+            : CASH_PLACEHOLDER_BASE64,
         receiptMimeType:
-          needsReceipt && receiptData ? receiptData.mimeType : '',
+          needsReceipt && receiptData ? receiptData.mimeType : 'image/png',
         receiptFileName:
-          needsReceipt && receiptData ? receiptData.fileName : '',
+          needsReceipt && receiptData
+            ? receiptData.fileName
+            : 'PAGO_EN_EFECTIVO.png',
       });
 
       if (!response.ok) {
