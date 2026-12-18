@@ -1,6 +1,6 @@
 import { ArrowRight, ShoppingBag, Trash2, X } from 'lucide-react';
 import { Product } from '../types';
-import { formatLempiras } from '../utils/format';
+import { formatLempiras, getOriginalPrice } from '../utils/format';
 import { SmartImage } from './SmartImage';
 
 interface CartDrawerProps {
@@ -85,9 +85,14 @@ export function CartDrawer({
                     <p className="text-xs text-[#071A2F]/55">
                       {item.category} · Pieza única
                     </p>
-                    <p className="mt-1 text-sm font-bold text-[#2D6A4A]">
-                      {formatLempiras(item.price)}
-                    </p>
+                    <div className="mt-1 flex items-baseline gap-2">
+                      <span className="text-sm font-bold text-[#D90D0D]">
+                        {formatLempiras(item.price)}
+                      </span>
+                      <span className="text-xs text-[#071A2F]/45 line-through">
+                        {formatLempiras(getOriginalPrice(item.price))}
+                      </span>
+                    </div>
                   </div>
                   <button
                     type="button"

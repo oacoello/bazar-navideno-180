@@ -8,7 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { Product } from '../types';
-import { formatLempiras } from '../utils/format';
+import { formatLempiras, getOriginalPrice } from '../utils/format';
 import { SmartImage } from './SmartImage';
 
 interface ProductModalProps {
@@ -217,9 +217,17 @@ export function ProductModal({
             {product.name}
           </h2>
 
-          <p className="mt-3 text-3xl font-bold text-[#071A2F]">
-            {formatLempiras(product.price)}
-          </p>
+          <div className="mt-3 flex flex-wrap items-baseline gap-2.5">
+            <span className="text-3xl font-bold text-[#D90D0D]">
+              {formatLempiras(product.price)}
+            </span>
+            <span className="text-lg font-medium text-[#071A2F]/45 line-through">
+              {formatLempiras(getOriginalPrice(product.price))}
+            </span>
+            <span className="rounded-full bg-[#D90D0D]/12 px-2.5 py-0.5 text-xs font-bold text-[#D90D0D]">
+              Rebaja
+            </span>
+          </div>
 
           <div className="mt-5 border-t border-[#071A2F]/10 pt-5">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#071A2F]/60">

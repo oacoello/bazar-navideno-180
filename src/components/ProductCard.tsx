@@ -1,6 +1,6 @@
 import { Check, Images, Plus } from 'lucide-react';
 import { Product } from '../types';
-import { formatLempiras } from '../utils/format';
+import { formatLempiras, getOriginalPrice } from '../utils/format';
 import { SmartImage } from './SmartImage';
 
 interface ProductCardProps {
@@ -70,10 +70,15 @@ export function ProductCard({
           {product.name}
         </button>
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-          <span className="text-lg font-bold text-[#071A2F]">
-            {formatLempiras(product.price)}
-          </span>
+        <div className="mt-auto flex items-end justify-between gap-2 pt-4">
+          <div className="leading-tight">
+            <span className="block text-xs font-medium text-[#071A2F]/45 line-through">
+              {formatLempiras(getOriginalPrice(product.price))}
+            </span>
+            <span className="block text-lg font-bold text-[#D90D0D]">
+              {formatLempiras(product.price)}
+            </span>
+          </div>
 
           {isAvailable ? (
             <button

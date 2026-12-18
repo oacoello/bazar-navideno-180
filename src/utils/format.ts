@@ -9,3 +9,8 @@ export function formatLempiras(amount: number): string {
 
   return `${CURRENCY_SYMBOL} ${formatted}`;
 }
+
+export function getOriginalPrice(price: number): number {
+  const safe = Number.isFinite(price) ? price : 0;
+  return Math.round(safe * 1.25);
+}
