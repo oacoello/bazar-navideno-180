@@ -24,16 +24,16 @@ export function Header({
   return (
     <header className="sticky top-0 z-30 border-b border-[#FFF3A9]/20 bg-[#2D6A4A]/95 backdrop-blur-md">
       <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-6">
-        {/* Izquierda: Botón Compartir + Buscador en desktop */}
-        <div className="flex items-center gap-2.5">
+        {/* Izquierda: Compartir en móvil / Buscador en tablet y desktop */}
+        <div className="flex items-center">
           <button
             type="button"
             onClick={onOpenShare}
             aria-label="Compartir página"
-            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#FFF3A9]/35 bg-white/15 px-3.5 py-2.5 text-sm font-semibold text-[#FFF3A9] backdrop-blur-xs transition hover:bg-[#FFF3A9] hover:text-[#071A2F] active:scale-[0.98] cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#FFF3A9]/35 bg-white/15 px-2.5 py-2 text-xs font-semibold text-[#FFF3A9] backdrop-blur-xs transition hover:bg-[#FFF3A9] hover:text-[#071A2F] active:scale-[0.98] sm:px-3.5 sm:py-2.5 sm:text-sm md:hidden cursor-pointer"
           >
-            <Share2 className="h-4 w-4" />
-            <span className="hidden sm:inline">Compartir</span>
+            <Share2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Compartir</span>
           </button>
 
           <div className="relative hidden w-full max-w-xs md:block">
@@ -80,15 +80,25 @@ export function Header({
           )}
         </a>
 
-        {/* Derecha: Botón Carrito */}
-        <div className="flex items-center justify-end">
+        {/* Derecha: Compartir en tablet/desktop + Carrito */}
+        <div className="flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenShare}
+            aria-label="Compartir página"
+            className="hidden shrink-0 items-center gap-2 rounded-full border border-[#FFF3A9]/35 bg-white/15 px-3.5 py-2.5 text-sm font-semibold text-[#FFF3A9] backdrop-blur-xs transition hover:bg-[#FFF3A9] hover:text-[#071A2F] active:scale-[0.98] md:inline-flex cursor-pointer"
+          >
+            <Share2 className="h-4 w-4" />
+            <span>Compartir</span>
+          </button>
+
           <button
             type="button"
             onClick={onOpenCart}
-            className="relative inline-flex items-center gap-2 rounded-full bg-[#FFF3A9] px-4 py-2.5 text-sm font-bold text-[#071A2F] shadow-xs transition hover:bg-[#ECEAD9] active:scale-[0.98] cursor-pointer"
+            className="relative inline-flex items-center gap-1.5 rounded-full bg-[#FFF3A9] px-2.5 py-2 text-xs font-bold text-[#071A2F] shadow-xs transition hover:bg-[#ECEAD9] active:scale-[0.98] sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm cursor-pointer"
           >
-            <ShoppingBag className="h-4 w-4 text-[#2D6A4A]" />
-            <span className="hidden sm:inline">Carrito</span>
+            <ShoppingBag className="h-3.5 w-3.5 text-[#2D6A4A] sm:h-4 sm:w-4" />
+            <span>Carrito</span>
             {cartCount > 0 && (
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D90D0D] px-1.5 text-xs font-bold text-white">
                 {cartCount}
