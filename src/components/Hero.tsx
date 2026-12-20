@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
-import { BAZAAR_OPENING_TIME } from '../config';
+import { BAZAAR_CLOSING_TIME } from '../config';
 
 interface HeroProps {
   availableCount: number;
@@ -15,7 +15,7 @@ export interface TimeLeft {
 }
 
 export function calculateTimeLeft(): TimeLeft {
-  const diff = BAZAAR_OPENING_TIME - Date.now();
+  const diff = BAZAAR_CLOSING_TIME - Date.now();
   if (diff <= 0) {
     return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true };
   }
@@ -57,8 +57,8 @@ export function CountdownTiles({
 }) {
   if (timeLeft.expired) {
     return (
-      <span className="rounded-full bg-[#2D6A4A] px-5 py-2 text-sm font-bold text-white">
-        ¡El bazar ya está abierto!
+      <span className="rounded-full bg-[#D90D0D] px-5 py-2 text-sm font-bold text-white">
+        El bazar ha cerrado
       </span>
     );
   }
@@ -114,11 +114,11 @@ export function Hero({ availableCount }: HeroProps) {
           </p>
         </div>
 
-        {/* Cuenta regresiva grande a la apertura del bazar este domingo */}
+        {/* Cuenta regresiva grande al cierre del bazar el 26 de diciembre 7:00 PM */}
         <div className="flex shrink-0 flex-col items-center gap-2.5">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#D90D0D] sm:text-sm">
             <Clock className="h-4 w-4" />
-            <span>Apertura de Bazar en...</span>
+            <span>Cierra el 26 de diciembre · 7:00 PM</span>
           </div>
 
           <CountdownTiles timeLeft={timeLeft} />
