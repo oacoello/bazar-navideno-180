@@ -12,5 +12,7 @@ export function formatLempiras(amount: number): string {
 
 export function getOriginalPrice(price: number): number {
   const safe = Number.isFinite(price) ? price : 0;
-  return Math.round(safe * 1.25);
+  const raw = Math.round(safe * 1.25);
+  const rounded = Math.round(raw / 5) * 5;
+  return rounded > safe ? rounded : rounded + 5;
 }
