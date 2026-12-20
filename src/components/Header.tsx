@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { Search, Share2, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { STORE_NAME } from '../config';
 
 interface HeaderProps {
@@ -8,6 +8,7 @@ interface HeaderProps {
   onSearchChange: (value: string) => void;
   onSearchFocusChange?: (focused: boolean) => void;
   onOpenCart: () => void;
+  onOpenShare: () => void;
 }
 
 export function Header({
@@ -16,14 +17,25 @@ export function Header({
   onSearchChange,
   onSearchFocusChange,
   onOpenCart,
+  onOpenShare,
 }: HeaderProps) {
   const [logoError, setLogoError] = useState(false);
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#FFF3A9]/20 bg-[#2D6A4A]/95 backdrop-blur-md">
       <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-6">
-        {/* Izquierda: Buscador en desktop */}
-        <div className="flex items-center">
+        {/* Izquierda: Botón Compartir + Buscador en desktop */}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenShare}
+            aria-label="Compartir página"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#FFF3A9]/35 bg-white/15 px-3.5 py-2.5 text-sm font-semibold text-[#FFF3A9] backdrop-blur-xs transition hover:bg-[#FFF3A9] hover:text-[#071A2F] active:scale-[0.98] cursor-pointer"
+          >
+            <Share2 className="h-4 w-4" />
+            <span className="hidden sm:inline">Compartir</span>
+          </button>
+
           <div className="relative hidden w-full max-w-xs md:block">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#071A2F]/50" />
             <input

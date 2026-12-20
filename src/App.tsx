@@ -14,6 +14,7 @@ import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import {
   CartLockedModal,
+  ShareBazaarModal,
   WelcomeOpeningModal,
 } from './components/OpeningModals';
 import { ProductCard } from './components/ProductCard';
@@ -81,6 +82,7 @@ export function App() {
     () => Date.now() < BAZAAR_OPENING_TIME
   );
   const [showCartLockedModal, setShowCartLockedModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
 
   const loadCatalog = useCallback(async () => {
     setLoading(true);
@@ -139,7 +141,8 @@ export function App() {
         isCartOpen ||
         isCheckoutOpen ||
         showWelcomeModal ||
-        showCartLockedModal
+        showCartLockedModal ||
+        showShareModal
     );
     if (!hasOverlay) return;
 
@@ -154,6 +157,7 @@ export function App() {
     isCheckoutOpen,
     showWelcomeModal,
     showCartLockedModal,
+    showShareModal,
   ]);
 
   // Manejar gesto de "swipe hacia atrás" en teléfono para cerrar modales sin salir de la página
@@ -164,6 +168,7 @@ export function App() {
       setIsCheckoutOpen(false);
       setShowWelcomeModal(false);
       setShowCartLockedModal(false);
+      setShowShareModal(false);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -204,6 +209,15 @@ export function App() {
     setIsCheckoutOpen(true);
   }, []);
 
+  const openShareModal = useCallback(() => {
+    if (!window.history.state?.overlay) {
+      window.history.pushState({ overlay: 'share' }, '');
+    } else {
+      window.history.replaceState({ overlay: 'share' }, '');
+    }
+    setShowShareModal(true);
+  }, []);
+
   const closeActiveOverlay = useCallback(() => {
     if (window.history.state?.overlay) {
       window.history.back();
@@ -213,6 +227,7 @@ export function App() {
       setIsCheckoutOpen(false);
       setShowWelcomeModal(false);
       setShowCartLockedModal(false);
+      setShowShareModal(false);
     }
   }, []);
 
@@ -342,6 +357,7 @@ export function App() {
         onSearchChange={setSearchQuery}
         onSearchFocusChange={setIsSearchFocused}
         onOpenCart={openCartDrawer}
+        onOpenShare={openShareModal}
       />
 
       <main className="relative z-10 flex-1 pb-16">
@@ -571,6 +587,11 @@ export function App() {
 
       <CartLockedModal
         isOpen={showCartLockedModal}
+        onClose={closeActiveOverlay}
+      />
+
+      <ShareBazaarModal
+        isOpen={showShareModal}
         onClose={closeActiveOverlay}
       />
     </div>
