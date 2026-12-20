@@ -27,15 +27,23 @@ const CART_STORAGE_KEY = 'bazar_navideno_cart_ids';
 
 type SortOption = 'random' | 'recent' | 'price-asc' | 'price-desc';
 
+function normalizeCategory(cat: string): string {
+  return cat.trim().toLowerCase();
+}
+
+function getShuffleKey(product: Product, index: number): string {
+  return `${product.id}::${index}`;
+}
+
 function buildShuffleOrder(items: Product[]): Record<string, number> {
-  const ids = items.map((p) => p.id);
-  for (let i = ids.length - 1; i > 0; i--) {
+  const keys = items.map((p, idx) => getShuffleKey(p, idx));
+  for (let i = keys.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [ids[i], ids[j]] = [ids[j], ids[i]];
+    [keys[i], keys[j]] = [keys[j], keys[i]];
   }
   const order: Record<string, number> = {};
-  ids.forEach((id, idx) => {
-    order[id] = idx;
+  keys.forEach((key, idx) => {
+    order[key] = idx;
   });
   return order;
 }
@@ -216,45 +224,68 @@ export function App() {
 
   const categories = useMemo(() => {
     const source = showSold ? products : availableProducts;
-    const unique = Array.from(
-      new Set(source.map((p) => p.category).filter(Boolean))
-    );
-    return ['Todas', ...unique];
+    const seen = new Map<string, string>();
+    for (const p of source) {
+      const label = p.category.trim();
+      if (!label) continue;
+      const key = normalizeCategory(label);
+      if (!seen.has(key)) {
+        seen.set(key, label);
+      }
+    }
+    return ['Todas', ...seen.values()];
   }, [products, availableProducts, showSold]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const targetCategory = normalizeCategory(selectedCategory);
 
-    const list = products.filter((p) => {
-      if (!showSold && p.status !== 'Disponible') return false;
-      if (selectedCategory !== 'Todas' && p.category !== selectedCategory) {
-        return false;
-      }
-      if (q) {
-        const match =
-          p.name.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q);
-        if (!match) return false;
-      }
-      return true;
-    });
+    const indexed = products
+      .map((product, index) => ({
+        product,
+        shuffleKey: getShuffleKey(product, index),
+      }))
+      .filter(({ product: p }) => {
+        if (!showSold && p.status !== 'Disponible') return false;
+        if (
+          selectedCategory !== 'Todas' &&
+          normalizeCategory(p.category) !== targetCategory
+        ) {
+          return false;
+        }
+        if (q) {
+          const match =
+            p.name.toLowerCase().includes(q) ||
+            p.description.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q);
+          if (!match) return false;
+        }
+        return true;
+      });
 
     if (sortBy === 'random') {
-      return [...list].sort(
-        (a, b) => (shuffleOrder[a.id] ?? 0) - (shuffleOrder[b.id] ?? 0)
-      );
+      return [...indexed]
+        .sort(
+          (a, b) =>
+            (shuffleOrder[a.shuffleKey] ?? 0) -
+            (shuffleOrder[b.shuffleKey] ?? 0)
+        )
+        .map((entry) => entry.product);
     }
     if (sortBy === 'recent') {
-      return [...list].reverse();
+      return [...indexed].reverse().map((entry) => entry.product);
     }
     if (sortBy === 'price-asc') {
-      return [...list].sort((a, b) => a.price - b.price);
+      return [...indexed]
+        .sort((a, b) => a.product.price - b.product.price)
+        .map((entry) => entry.product);
     }
     if (sortBy === 'price-desc') {
-      return [...list].sort((a, b) => b.price - a.price);
+      return [...indexed]
+        .sort((a, b) => b.product.price - a.product.price)
+        .map((entry) => entry.product);
     }
-    return list;
+    return indexed.map((entry) => entry.product);
   }, [products, shuffleOrder, showSold, selectedCategory, searchQuery, sortBy]);
 
   const cartItems = useMemo(() => {
@@ -432,9 +463,9 @@ export function App() {
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-              {filteredProducts.map((product) => (
+              {filteredProducts.map((product, idx) => (
                 <ProductCard
-                  key={product.id}
+                  key={`${selectedCategory}-${product.id}-${idx}`}
                   product={product}
                   inCart={cartIds.includes(product.id)}
                   onOpen={openProductModal}
