@@ -65,6 +65,7 @@ export function App() {
   });
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('Todas');
   const [sortBy, setSortBy] = useState<SortOption>('random');
   const [showSold, setShowSold] = useState(false);
@@ -329,6 +330,8 @@ export function App() {
     loadCatalog();
   };
 
+  const hideHeroForSearch = isSearchFocused || searchQuery.trim().length > 0;
+
   return (
     <div className="bg-christmas-pattern relative flex min-h-screen flex-col text-[#ECEAD9]">
       <Snowfall />
@@ -337,11 +340,14 @@ export function App() {
         cartCount={cartItems.length}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        onSearchFocusChange={setIsSearchFocused}
         onOpenCart={openCartDrawer}
       />
 
       <main className="relative z-10 flex-1 pb-16">
-        <Hero availableCount={availableProducts.length} />
+        {!hideHeroForSearch && (
+          <Hero availableCount={availableProducts.length} />
+        )}
 
         {/* Aviso de modo demo cuando aún no se configura Google Sheets */}
         {isDemo && !loading && (

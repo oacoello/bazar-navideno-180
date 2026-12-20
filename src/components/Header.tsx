@@ -6,6 +6,7 @@ interface HeaderProps {
   cartCount: number;
   searchQuery: string;
   onSearchChange: (value: string) => void;
+  onSearchFocusChange?: (focused: boolean) => void;
   onOpenCart: () => void;
 }
 
@@ -13,6 +14,7 @@ export function Header({
   cartCount,
   searchQuery,
   onSearchChange,
+  onSearchFocusChange,
   onOpenCart,
 }: HeaderProps) {
   const [logoError, setLogoError] = useState(false);
@@ -28,6 +30,8 @@ export function Header({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
+              onFocus={() => onSearchFocusChange?.(true)}
+              onBlur={() => onSearchFocusChange?.(false)}
               placeholder="Buscar artículos..."
               className="w-full rounded-full border border-[#FFF3A9]/35 bg-[#ECEAD9] py-2 pl-10 pr-9 text-sm text-[#071A2F] placeholder:text-[#071A2F]/50 focus:border-[#FFF3A9] focus:outline-none focus:ring-2 focus:ring-[#FFF3A9]/35"
             />
@@ -90,6 +94,8 @@ export function Header({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
+            onFocus={() => onSearchFocusChange?.(true)}
+            onBlur={() => onSearchFocusChange?.(false)}
             placeholder="Buscar artículos del bazar..."
             className="w-full rounded-full border border-[#FFF3A9]/35 bg-[#ECEAD9] py-2 pl-10 pr-9 text-sm text-[#071A2F] placeholder:text-[#071A2F]/50 focus:border-[#FFF3A9] focus:outline-none"
           />
