@@ -49,3 +49,16 @@ export interface OrderResponse {
   unavailableIds?: string[];
   message?: string;
 }
+
+export interface SaleRecord {
+  timestamp: string;
+  orderId: string;
+  customerName: string;
+  customerPhone: string;
+  bacAccountUsed: string;
+  itemIds: string;
+  itemsSummary: string;
+  total: number;
+  receiptUrl: string;
+  paymentStatus: string;
+}

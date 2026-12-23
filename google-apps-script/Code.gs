@@ -6,6 +6,7 @@ var SHEET_PRODUCTOS = 'Productos';
 var SHEET_VENTAS = 'Ventas';
 var RECEIPTS_FOLDER_NAME = 'Comprobantes Bazar Navideno';
 var TIMEZONE = 'America/Tegucigalpa';
+var ADMIN_PIN = '18026';
 
 function onOpen() {
   SpreadsheetApp.getUi()
@@ -132,7 +133,61 @@ function inicializarHojas() {
 
 function doGet(e) {
   try {
+    var action =
+      e && e.parameter && e.parameter.action
+        ? String(e.parameter.action).trim().toLowerCase()
+        : 'products';
+
     var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (action === 'sales') {
+      var pin =
+        e && e.parameter && e.parameter.pin
+          ? String(e.parameter.pin).trim()
+          : '';
+      if (pin !== ADMIN_PIN) {
+        return jsonResponse({
+          ok: false,
+          error: 'UNAUTHORIZED',
+          message: 'PIN incorrecto.',
+        });
+      }
+
+      var salesSheet = ss.getSheetByName(SHEET_VENTAS);
+      if (!salesSheet || salesSheet.getLastRow() < 2) {
+        return jsonResponse({ ok: true, sales: [] });
+      }
+
+      var salesValues = salesSheet.getDataRange().getValues();
+      var sales = [];
+      for (var s = salesValues.length - 1; s >= 1; s--) {
+        var sr = salesValues[s];
+        var orderId = String(sr[1] || '').trim();
+        if (!orderId) continue;
+
+        var rawDate = sr[0];
+        var ts =
+          rawDate instanceof Date
+            ? Utilities.formatDate(rawDate, TIMEZONE, 'yyyy-MM-dd HH:mm')
+            : String(rawDate || '').trim();
+
+        sales.push({
+          timestamp: ts,
+          orderId: orderId,
+          customerName: String(sr[2] || '').trim(),
+          customerPhone: String(sr[3] || '').trim(),
+          bacAccountUsed: String(sr[4] || '').trim(),
+          itemIds: String(sr[5] || '').trim(),
+          itemsSummary: String(sr[6] || '').trim(),
+          total: Number(sr[7]) || 0,
+          receiptUrl: String(sr[8] || '').trim(),
+          paymentStatus: String(sr[9] || 'Pendiente de verificar').trim(),
+        });
+      }
+
+      return jsonResponse({ ok: true, sales: sales });
+    }
+
     var sheet = ss.getSheetByName(SHEET_PRODUCTOS);
 
     if (!sheet || sheet.getLastRow() < 2) {

@@ -1,6 +1,12 @@
 import { APPS_SCRIPT_URL } from '../config';
 import { DEMO_PRODUCTS } from '../data/demoProducts';
-import { OrderResponse, OrderSubmission, Product, ProductStatus } from '../types';
+import {
+  OrderResponse,
+  OrderSubmission,
+  Product,
+  ProductStatus,
+  SaleRecord,
+} from '../types';
 
 export interface FetchProductsResult {
   products: Product[];
@@ -87,4 +93,89 @@ export async function submitOrder(
 
   const data = (await response.json()) as OrderResponse;
   return data;
+}
+
+export interface FetchSalesResult {
+  sales: SaleRecord[];
+  isDemo: boolean;
+}
+
+export async function fetchSales(pin: string): Promise<FetchSalesResult> {
+  if (!APPS_SCRIPT_URL) {
+    if (pin.trim() !== '18026') {
+      throw new Error('PIN incorrecto.');
+    }
+    return {
+      isDemo: true,
+      sales: [
+        {
+          timestamp: '2026-12-23 09:15',
+          orderId: 'BZ-1223-0915-101',
+          customerName: 'María López',
+          customerPhone: '9988-7766',
+          bacAccountUsed: '793174670 - Oscar Andres Coello Avila',
+          itemIds: 'BN-001, BN-002',
+          itemsSummary:
+            'Camisa Columbia cuadriculada Talla L (L 100) | Calculadora CASIO (L 250)',
+          total: 350,
+          receiptUrl: '',
+          paymentStatus: 'Verificado',
+        },
+        {
+          timestamp: '2026-12-23 10:02',
+          orderId: 'BZ-1223-1002-204',
+          customerName: 'Carlos Méndez',
+          customerPhone: '3344-5566',
+          bacAccountUsed: 'Efectivo al entregar',
+          itemIds: 'BN-048',
+          itemsSummary: 'Tenis Polo Sport Talla 10 (L 400)',
+          total: 400,
+          receiptUrl: 'Pago en efectivo (sin comprobante)',
+          paymentStatus: 'Pendiente de verificar',
+        },
+      ],
+    };
+  }
+
+  const separator = APPS_SCRIPT_URL.includes('?') ? '&' : '?';
+  const url = `${APPS_SCRIPT_URL}${separator}action=sales&pin=${encodeURIComponent(
+    pin.trim()
+  )}&t=${Date.now()}`;
+
+  const response = await fetch(url, {
+    method: 'GET',
+    redirect: 'follow',
+  });
+
+  if (!response.ok) {
+    throw new Error('No se pudo cargar el registro de ventas.');
+  }
+
+  const data = await response.json();
+  if (!data || !data.ok) {
+    if (data?.error === 'UNAUTHORIZED') {
+      throw new Error('PIN incorrecto.');
+    }
+    throw new Error(
+      data?.message ||
+        'Asegúrate de haber actualizado Code.gs en Apps Script (Nueva versión).'
+    );
+  }
+
+  const sales: SaleRecord[] = Array.isArray(data.sales)
+    ? data.sales.map((s: Record<string, unknown>) => ({
+        timestamp: String(s.timestamp || '').trim(),
+        orderId: String(s.orderId || '').trim(),
+        customerName: String(s.customerName || '').trim(),
+        customerPhone: String(s.customerPhone || '').trim(),
+        bacAccountUsed: String(s.bacAccountUsed || '').trim(),
+        itemIds: String(s.itemIds || '').trim(),
+        itemsSummary: String(s.itemsSummary || '').trim(),
+        total: Number(s.total) || 0,
+        receiptUrl: String(s.receiptUrl || '').trim(),
+        paymentStatus: String(s.paymentStatus || 'Pendiente de verificar').trim(),
+      }))
+    : [];
+
+  return { sales, isDemo: false };
 }

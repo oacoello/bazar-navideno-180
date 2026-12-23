@@ -20,6 +20,7 @@ import {
 import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
 import { Snowfall } from './components/Snowfall';
+import { TicketsAdmin } from './components/TicketsAdmin';
 import { BAZAAR_OPENING_TIME, WHATSAPP_CONTACTS } from './config';
 import { fetchProducts } from './services/api';
 import { Product } from './types';
@@ -83,6 +84,27 @@ export function App() {
   );
   const [showCartLockedModal, setShowCartLockedModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+
+  const [isTicketsView, setIsTicketsView] = useState(
+    () =>
+      window.location.hash === '#tickets' ||
+      window.location.pathname === '/tickets'
+  );
+
+  useEffect(() => {
+    const syncRoute = () => {
+      setIsTicketsView(
+        window.location.hash === '#tickets' ||
+          window.location.pathname === '/tickets'
+      );
+    };
+    window.addEventListener('hashchange', syncRoute);
+    window.addEventListener('popstate', syncRoute);
+    return () => {
+      window.removeEventListener('hashchange', syncRoute);
+      window.removeEventListener('popstate', syncRoute);
+    };
+  }, []);
 
   const loadCatalog = useCallback(async () => {
     setLoading(true);
@@ -346,6 +368,17 @@ export function App() {
   };
 
   const hideHeroForSearch = isSearchFocused || searchQuery.trim().length > 0;
+
+  if (isTicketsView) {
+    return (
+      <TicketsAdmin
+        onBackToStore={() => {
+          window.history.pushState({}, '', '/');
+          setIsTicketsView(false);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="bg-christmas-pattern relative flex min-h-screen flex-col text-[#ECEAD9]">
