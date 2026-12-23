@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Search,
   Square,
+  Upload,
 } from 'lucide-react';
 import { fetchSales } from '../services/api';
 import { SaleRecord } from '../types';
@@ -23,9 +24,13 @@ type PrintFormat = 'letter' | 'thermal';
 
 interface TicketsAdminProps {
   onBackToStore: () => void;
+  onGoToUpload?: () => void;
 }
 
-export function TicketsAdmin({ onBackToStore }: TicketsAdminProps) {
+export function TicketsAdmin({
+  onBackToStore,
+  onGoToUpload,
+}: TicketsAdminProps) {
   const [pin, setPin] = useState(
     () => sessionStorage.getItem(PIN_SESSION_KEY) || ''
   );
@@ -241,6 +246,17 @@ export function TicketsAdmin({ onBackToStore }: TicketsAdminProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onGoToUpload && (
+              <button
+                type="button"
+                onClick={onGoToUpload}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#FFF3A9]/35 bg-white/15 px-3 py-1.5 text-xs font-semibold text-[#FFF3A9] hover:bg-[#FFF3A9] hover:text-[#071A2F] cursor-pointer"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Subir artículo</span>
+              </button>
+            )}
+
             <select
               value={printFormat}
               onChange={(e) => setPrintFormat(e.target.value as PrintFormat)}

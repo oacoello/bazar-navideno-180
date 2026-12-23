@@ -62,3 +62,26 @@ export interface SaleRecord {
   receiptUrl: string;
   paymentStatus: string;
 }
+
+export interface PhotoUploadItem {
+  base64: string;
+  mimeType: string;
+  fileName: string;
+}
+
+export interface NewProductSubmission {
+  pin: string;
+  name: string;
+  price: number;
+  category: string;
+  description: string;
+  photos: PhotoUploadItem[];
+}
+
+export interface NewProductResponse {
+  ok: boolean;
+  id?: string;
+  photosCount?: number;
+  error?: string;
+  message?: string;
+}

@@ -21,6 +21,7 @@ import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
 import { Snowfall } from './components/Snowfall';
 import { TicketsAdmin } from './components/TicketsAdmin';
+import { UploadProductAdmin } from './components/UploadProductAdmin';
 import { BAZAAR_OPENING_TIME, WHATSAPP_CONTACTS } from './config';
 import { fetchProducts } from './services/api';
 import { Product } from './types';
@@ -85,18 +86,21 @@ export function App() {
   const [showCartLockedModal, setShowCartLockedModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
 
-  const [isTicketsView, setIsTicketsView] = useState(
-    () =>
-      window.location.hash === '#tickets' ||
-      window.location.pathname === '/tickets'
+  const getAdminRoute = (): 'store' | 'tickets' | 'upload' => {
+    const hash = window.location.hash;
+    const path = window.location.pathname;
+    if (hash === '#tickets' || path === '/tickets') return 'tickets';
+    if (hash === '#subir' || path === '/subir') return 'upload';
+    return 'store';
+  };
+
+  const [adminRoute, setAdminRoute] = useState<'store' | 'tickets' | 'upload'>(
+    () => getAdminRoute()
   );
 
   useEffect(() => {
     const syncRoute = () => {
-      setIsTicketsView(
-        window.location.hash === '#tickets' ||
-          window.location.pathname === '/tickets'
-      );
+      setAdminRoute(getAdminRoute());
     };
     window.addEventListener('hashchange', syncRoute);
     window.addEventListener('popstate', syncRoute);
@@ -369,12 +373,31 @@ export function App() {
 
   const hideHeroForSearch = isSearchFocused || searchQuery.trim().length > 0;
 
-  if (isTicketsView) {
+  if (adminRoute === 'tickets') {
     return (
       <TicketsAdmin
         onBackToStore={() => {
           window.history.pushState({}, '', '/');
-          setIsTicketsView(false);
+          setAdminRoute('store');
+        }}
+        onGoToUpload={() => {
+          window.history.pushState({}, '', '/subir');
+          setAdminRoute('upload');
+        }}
+      />
+    );
+  }
+
+  if (adminRoute === 'upload') {
+    return (
+      <UploadProductAdmin
+        onBackToStore={() => {
+          window.history.pushState({}, '', '/');
+          setAdminRoute('store');
+        }}
+        onGoToTickets={() => {
+          window.history.pushState({}, '', '/tickets');
+          setAdminRoute('tickets');
         }}
       />
     );

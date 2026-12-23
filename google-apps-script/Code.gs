@@ -5,6 +5,7 @@
 var SHEET_PRODUCTOS = 'Productos';
 var SHEET_VENTAS = 'Ventas';
 var RECEIPTS_FOLDER_NAME = 'Comprobantes Bazar Navideno';
+var CATALOG_FOLDER_ID = '1Yn5caVRhNW3baljGmi-Kavj-ynEeicYp';
 var TIMEZONE = 'America/Tegucigalpa';
 var ADMIN_PIN = '18026';
 
@@ -248,6 +249,11 @@ function doPost(e) {
 
   try {
     var payload = JSON.parse(e.postData.contents);
+
+    if (payload.action === 'add_product') {
+      return handleAddProduct(payload);
+    }
+
     var customerName = String(payload.customerName || '').trim();
     var customerPhone = String(payload.customerPhone || '').trim();
     var paymentMethod = String(payload.paymentMethod || 'transferencia')
@@ -375,6 +381,104 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function handleAddProduct(payload) {
+  var pin = String(payload.pin || '').trim();
+  if (pin !== ADMIN_PIN) {
+    return jsonResponse({
+      ok: false,
+      error: 'UNAUTHORIZED',
+      message: 'PIN incorrecto.',
+    });
+  }
+
+  var name = String(payload.name || '').trim();
+  var price = Number(payload.price) || 0;
+  var category = String(payload.category || 'General').trim();
+  var description = String(payload.description || '').trim();
+  var photos = Array.isArray(payload.photos) ? payload.photos : [];
+
+  if (!name || price <= 0 || photos.length === 0) {
+    return jsonResponse({
+      ok: false,
+      error: 'INVALID_REQUEST',
+      message: 'Completa nombre, precio mayor a 0 y al menos 1 foto.',
+    });
+  }
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var prodSheet = ss.getSheetByName(SHEET_PRODUCTOS);
+  if (!prodSheet) {
+    return jsonResponse({
+      ok: false,
+      error: 'SERVER_ERROR',
+      message: 'No se encontro la pestana Productos.',
+    });
+  }
+
+  // Calcular siguiente ID unico (BN-###)
+  var values = prodSheet.getDataRange().getValues();
+  var maxNum = 0;
+  for (var i = 1; i < values.length; i++) {
+    var idVal = String(values[i][0] || '').trim();
+    var m = idVal.match(/^BN-(\d+)$/i);
+    if (m && m[1]) {
+      var n = parseInt(m[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  var nextNum = maxNum + 1;
+  var padded =
+    nextNum < 10
+      ? '00' + nextNum
+      : nextNum < 100
+        ? '0' + nextNum
+        : String(nextNum);
+  var newId = 'BN-' + padded;
+
+  // Guardar fotos en la carpeta oficial del catalogo en Google Drive
+  var folder = DriveApp.getFolderById(CATALOG_FOLDER_ID);
+  var photoUrls = [];
+
+  for (var p = 0; p < photos.length; p++) {
+    var item = photos[p];
+    if (!item || !item.base64) continue;
+    var mimeType = String(item.mimeType || 'image/jpeg');
+    var fileName = newId + '_foto' + (p + 1) + '.jpg';
+    var decoded = Utilities.base64Decode(String(item.base64));
+    var blob = Utilities.newBlob(decoded, mimeType, fileName);
+    var file = folder.createFile(blob);
+    file.setSharing(
+      DriveApp.Access.ANYONE_WITH_LINK,
+      DriveApp.Permission.VIEW
+    );
+    photoUrls.push(file.getUrl());
+  }
+
+  if (photoUrls.length === 0) {
+    return jsonResponse({
+      ok: false,
+      error: 'INVALID_REQUEST',
+      message: 'No se pudo procesar ninguna foto.',
+    });
+  }
+
+  prodSheet.appendRow([
+    newId,
+    name,
+    price,
+    category,
+    description,
+    photoUrls.join(', '),
+    'Disponible',
+  ]);
+
+  return jsonResponse({
+    ok: true,
+    id: newId,
+    photosCount: photoUrls.length,
+  });
 }
 
 function getOrCreateFolder(folderName) {

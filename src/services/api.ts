@@ -1,6 +1,8 @@
 import { APPS_SCRIPT_URL } from '../config';
 import { DEMO_PRODUCTS } from '../data/demoProducts';
 import {
+  NewProductResponse,
+  NewProductSubmission,
   OrderResponse,
   OrderSubmission,
   Product,
@@ -178,4 +180,39 @@ export async function fetchSales(pin: string): Promise<FetchSalesResult> {
     : [];
 
   return { sales, isDemo: false };
+}
+
+export async function uploadNewProduct(
+  payload: NewProductSubmission
+): Promise<NewProductResponse> {
+  if (!APPS_SCRIPT_URL) {
+    await new Promise((r) => setTimeout(r, 900));
+    if (payload.pin.trim() !== '18026') {
+      return { ok: false, error: 'UNAUTHORIZED', message: 'PIN incorrecto.' };
+    }
+    return {
+      ok: true,
+      id: `BN-DEMO-${Math.floor(100 + Math.random() * 900)}`,
+      photosCount: payload.photos.length,
+    };
+  }
+
+  const response = await fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8',
+    },
+    body: JSON.stringify({
+      action: 'add_product',
+      ...payload,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error('No se pudo subir el artículo. Intenta de nuevo.');
+  }
+
+  const data = (await response.json()) as NewProductResponse;
+  return data;
 }
