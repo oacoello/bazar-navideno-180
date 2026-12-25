@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Clock } from 'lucide-react';
+import { Clock, Gift } from 'lucide-react';
 import { BAZAAR_CLOSING_TIME } from '../config';
 
 interface HeroProps {
   availableCount: number;
+  activeDiscountPercent?: number;
 }
 
 export interface TimeLeft {
@@ -95,7 +96,7 @@ export function CountdownTiles({
   );
 }
 
-export function Hero({ availableCount }: HeroProps) {
+export function Hero({ availableCount, activeDiscountPercent = 0 }: HeroProps) {
   const timeLeft = useOpeningCountdown();
 
   return (
@@ -103,10 +104,18 @@ export function Hero({ availableCount }: HeroProps) {
       <div className="flex flex-col items-center justify-between gap-6 rounded-3xl border border-[#FFF3A9]/35 bg-[#ECEAD9]/95 px-6 py-6 shadow-md backdrop-blur-xs lg:flex-row lg:px-8">
         {/* Instrucciones simplificadas */}
         <div className="text-center lg:max-w-md lg:text-left">
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[#2D6A4A]/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#2D6A4A]">
-            <span className="h-2 w-2 rounded-full bg-[#D90D0D]" />
-            {availableCount}{' '}
-            {availableCount === 1 ? 'pieza disponible' : 'piezas disponibles'}
+          <div className="mb-2 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#2D6A4A]/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#2D6A4A]">
+              <span className="h-2 w-2 rounded-full bg-[#D90D0D]" />
+              {availableCount}{' '}
+              {availableCount === 1 ? 'pieza disponible' : 'piezas disponibles'}
+            </div>
+            {activeDiscountPercent > 0 && (
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#D90D0D] px-3 py-1 text-xs font-bold text-[#FFF3A9] shadow-xs">
+                <Gift className="h-3.5 w-3.5" />
+                <span>{activeDiscountPercent}% OFF activo en tu carrito</span>
+              </div>
+            )}
           </div>
           <p className="text-base font-semibold leading-relaxed text-[#071A2F] sm:text-lg">
             Elige lo que más te gusta, elige cómo pagarlo y envía tus datos de
@@ -114,11 +123,11 @@ export function Hero({ availableCount }: HeroProps) {
           </p>
         </div>
 
-        {/* Cuenta regresiva grande al cierre del bazar el 26 de diciembre 7:00 PM */}
+        {/* Cuenta regresiva grande al cierre del bazar el 29 de diciembre 9:00 PM */}
         <div className="flex shrink-0 flex-col items-center gap-2.5">
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#D90D0D] sm:text-sm">
             <Clock className="h-4 w-4" />
-            <span>Cierra el 26 de diciembre · 7:00 PM</span>
+            <span>Cierra el 29 de diciembre · 9:00 PM</span>
           </div>
 
           <CountdownTiles timeLeft={timeLeft} />

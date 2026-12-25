@@ -8,8 +8,8 @@ export const CURRENCY_SYMBOL = 'L';
 export const BAZAAR_OPENING_ISO = '2026-12-20T00:00:00-06:00';
 export const BAZAAR_OPENING_TIME = new Date(BAZAAR_OPENING_ISO).getTime();
 
-// Cierre oficial: Sábado 26 de diciembre de 2026, 7:00 PM (Hora Honduras UTC-6)
-export const BAZAAR_CLOSING_ISO = '2026-12-26T19:00:00-06:00';
+// Cierre oficial: Martes 29 de diciembre de 2026, 9:00 PM (Hora Honduras UTC-6)
+export const BAZAAR_CLOSING_ISO = '2026-12-29T21:00:00-06:00';
 export const BAZAAR_CLOSING_TIME = new Date(BAZAAR_CLOSING_ISO).getTime();
 
 export const APPS_SCRIPT_URL = (

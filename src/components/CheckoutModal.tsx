@@ -18,6 +18,7 @@ import { submitOrder } from '../services/api';
 import { PaymentMethod, Product } from '../types';
 import { formatLempiras } from '../utils/format';
 import { compressReceiptImage } from '../utils/image';
+import { calculateCartTotals } from '../utils/wheelDiscount';
 
 // PNG transparente 1x1 para compatibilidad con despliegues previos de Apps Script en pagos en efectivo
 const CASH_PLACEHOLDER_BASE64 =
@@ -26,6 +27,7 @@ const CASH_PLACEHOLDER_BASE64 =
 interface CheckoutModalProps {
   isOpen: boolean;
   items: Product[];
+  discountPercent?: number;
   onClose: () => void;
   onSuccess: (purchasedIds: string[]) => void;
   onItemsUnavailable: (unavailableIds: string[]) => void;
@@ -34,6 +36,7 @@ interface CheckoutModalProps {
 export function CheckoutModal({
   isOpen,
   items,
+  discountPercent = 0,
   onClose,
   onSuccess,
   onItemsUnavailable,
@@ -81,19 +84,26 @@ export function CheckoutModal({
   if (!isOpen) return null;
 
   const canSplit = items.length > 1;
-  const total = items.reduce((sum, item) => sum + item.price, 0);
+  const rawSubtotal = items.reduce((sum, item) => sum + item.price, 0);
+  const {
+    subtotal,
+    discountAmount,
+    finalTotal: total,
+  } = calculateCartTotals(rawSubtotal, discountPercent);
 
   const transferSet = new Set(transferItemIds);
+  const rawTransferSubtotal = items
+    .filter((i) => transferSet.has(i.id))
+    .reduce((sum, item) => sum + item.price, 0);
   const transferTotal =
     paymentMethod === 'transferencia'
       ? total
       : paymentMethod === 'efectivo'
         ? 0
-        : items
-            .filter((i) => transferSet.has(i.id))
-            .reduce((sum, item) => sum + item.price, 0);
+        : Math.round(rawTransferSubtotal * (1 - discountPercent / 100) * 100) /
+          100;
 
-  const cashTotal = Math.max(0, total - transferTotal);
+  const cashTotal = Math.max(0, Math.round((total - transferTotal) * 100) / 100);
   const needsReceipt = paymentMethod !== 'efectivo';
 
   const selectedAccount =
@@ -194,7 +204,7 @@ export function CheckoutModal({
 
     setSubmitting(true);
     try {
-      const itemsSummary =
+      const baseItemsSummary =
         paymentMethod === 'ambos'
           ? items
               .map((i) => {
@@ -205,6 +215,11 @@ export function CheckoutModal({
           : items
               .map((i) => `${i.name} (${formatLempiras(i.price)})`)
               .join(' | ');
+
+      const itemsSummary =
+        discountPercent > 0
+          ? `${baseItemsSummary} | Descuento Ruleta: -${discountPercent}% (-${formatLempiras(discountAmount)}, Subtotal: ${formatLempiras(subtotal)})`
+          : baseItemsSummary;
 
       const bacAccountUsed =
         paymentMethod === 'efectivo'
@@ -480,6 +495,18 @@ export function CheckoutModal({
 
             {/* Resumen del total */}
             <div className="rounded-2xl bg-[#071A2F] px-5 py-4 text-[#ECEAD9]">
+              {discountPercent > 0 && (
+                <div className="mb-2.5 space-y-1 border-b border-white/15 pb-2.5 text-xs">
+                  <div className="flex items-center justify-between text-[#ECEAD9]/80">
+                    <span>Subtotal</span>
+                    <span>{formatLempiras(subtotal)}</span>
+                  </div>
+                  <div className="flex items-center justify-between font-bold text-[#FFF3A9]">
+                    <span>Descuento ruleta (-{discountPercent}%)</span>
+                    <span>-{formatLempiras(discountAmount)}</span>
+                  </div>
+                </div>
+              )}
               {paymentMethod === 'ambos' ? (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs text-[#76AFDD]">

@@ -1,11 +1,13 @@
-import { ArrowRight, ShoppingBag, Trash2, X } from 'lucide-react';
+import { ArrowRight, Gift, ShoppingBag, Trash2, X } from 'lucide-react';
 import { Product } from '../types';
 import { formatLempiras, getOriginalPrice } from '../utils/format';
+import { calculateCartTotals } from '../utils/wheelDiscount';
 import { SmartImage } from './SmartImage';
 
 interface CartDrawerProps {
   isOpen: boolean;
   items: Product[];
+  discountPercent?: number;
   onClose: () => void;
   onRemoveItem: (productId: string) => void;
   onCheckout: () => void;
@@ -14,13 +16,18 @@ interface CartDrawerProps {
 export function CartDrawer({
   isOpen,
   items,
+  discountPercent = 0,
   onClose,
   onRemoveItem,
   onCheckout,
 }: CartDrawerProps) {
   if (!isOpen) return null;
 
-  const total = items.reduce((sum, item) => sum + item.price, 0);
+  const subtotal = items.reduce((sum, item) => sum + item.price, 0);
+  const { discountAmount, finalTotal } = calculateCartTotals(
+    subtotal,
+    discountPercent
+  );
 
   return (
     <div
@@ -111,10 +118,25 @@ export function CartDrawer({
         {/* Pie del carrito */}
         {items.length > 0 && (
           <div className="border-t border-[#071A2F]/10 bg-white p-5">
+            {discountPercent > 0 && (
+              <div className="mb-3 space-y-1.5 border-b border-[#071A2F]/10 pb-3 text-sm">
+                <div className="flex items-center justify-between text-[#071A2F]/70">
+                  <span>Subtotal</span>
+                  <span>{formatLempiras(subtotal)}</span>
+                </div>
+                <div className="flex items-center justify-between font-semibold text-[#2D6A4A]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Gift className="h-4 w-4" />
+                    Descuento ruleta (-{discountPercent}%)
+                  </span>
+                  <span>-{formatLempiras(discountAmount)}</span>
+                </div>
+              </div>
+            )}
             <div className="flex items-center justify-between text-base">
               <span className="font-medium text-[#071A2F]/75">Total a pagar</span>
               <span className="text-2xl font-bold text-[#071A2F]">
-                {formatLempiras(total)}
+                {formatLempiras(finalTotal)}
               </span>
             </div>
             <p className="mt-1.5 text-xs text-[#071A2F]/60">

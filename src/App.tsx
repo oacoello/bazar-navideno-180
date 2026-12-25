@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Gift,
   Info,
   Instagram,
   Loader2,
@@ -9,7 +10,9 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import { CartDrawer } from './components/CartDrawer';
+import { CategoryBar } from './components/CategoryBar';
 import { CheckoutModal } from './components/CheckoutModal';
+import { DiscountWheelModal } from './components/DiscountWheelModal';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import {
@@ -25,6 +28,7 @@ import { UploadProductAdmin } from './components/UploadProductAdmin';
 import { BAZAAR_OPENING_TIME, WHATSAPP_CONTACTS } from './config';
 import { fetchProducts } from './services/api';
 import { Product } from './types';
+import { WheelCacheState, loadWheelCache } from './utils/wheelDiscount';
 
 const CART_STORAGE_KEY = 'bazar_navideno_cart_ids';
 
@@ -85,6 +89,15 @@ export function App() {
   );
   const [showCartLockedModal, setShowCartLockedModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [wheelCache, setWheelCache] = useState<WheelCacheState | null>(() =>
+    loadWheelCache()
+  );
+  const [showWheelModal, setShowWheelModal] = useState(false);
+  const wheelAutoOpenedRef = useRef(false);
+
+  const activeDiscountPercent = wheelCache?.played
+    ? wheelCache.discountPercent
+    : 0;
 
   const getAdminRoute = (): 'store' | 'tickets' | 'upload' => {
     const hash = window.location.hash;
@@ -162,13 +175,31 @@ export function App() {
   }, [isBeforeOpening]);
 
   useEffect(() => {
+    if (
+      wheelAutoOpenedRef.current ||
+      adminRoute !== 'store' ||
+      isBeforeOpening ||
+      wheelCache?.played
+    ) {
+      return;
+    }
+
+    wheelAutoOpenedRef.current = true;
+    const timer = window.setTimeout(() => {
+      setShowWheelModal(true);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [adminRoute, isBeforeOpening, wheelCache]);
+
+  useEffect(() => {
     const hasOverlay = Boolean(
       activeProduct ||
         isCartOpen ||
         isCheckoutOpen ||
         showWelcomeModal ||
         showCartLockedModal ||
-        showShareModal
+        showShareModal ||
+        showWheelModal
     );
     if (!hasOverlay) return;
 
@@ -184,6 +215,7 @@ export function App() {
     showWelcomeModal,
     showCartLockedModal,
     showShareModal,
+    showWheelModal,
   ]);
 
   // Manejar gesto de "swipe hacia atrás" en teléfono para cerrar modales sin salir de la página
@@ -195,6 +227,7 @@ export function App() {
       setShowWelcomeModal(false);
       setShowCartLockedModal(false);
       setShowShareModal(false);
+      setShowWheelModal(false);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -254,6 +287,7 @@ export function App() {
       setShowWelcomeModal(false);
       setShowCartLockedModal(false);
       setShowShareModal(false);
+      setShowWheelModal(false);
     }
   }, []);
 
@@ -418,7 +452,10 @@ export function App() {
 
       <main className="relative z-10 flex-1 pb-16">
         {!hideHeroForSearch && (
-          <Hero availableCount={availableProducts.length} />
+          <Hero
+            availableCount={availableProducts.length}
+            activeDiscountPercent={activeDiscountPercent}
+          />
         )}
 
         {/* Aviso de modo demo cuando aún no se configura Google Sheets */}
@@ -444,56 +481,39 @@ export function App() {
 
         {/* Filtros y ordenamiento */}
         <section className="mx-auto mt-6 max-w-6xl px-4 sm:px-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            {/* Categorías */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {categories.map((cat) => {
-                const active = selectedCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
-                      active
-                        ? 'bg-[#FFF3A9] text-[#071A2F] shadow-xs'
-                        : 'border border-[#FFF3A9]/30 bg-white/15 text-[#ECEAD9] backdrop-blur-xs hover:bg-white/25'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
-            </div>
+          <CategoryBar
+            categories={categories}
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            controls={
+              <>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  aria-label="Ordenar catálogo"
+                  className="rounded-full border border-[#FFF3A9]/30 bg-[#ECEAD9] px-3.5 py-1.5 text-xs font-semibold text-[#071A2F] focus:border-[#FFF3A9] focus:outline-none cursor-pointer"
+                >
+                  <option value="random">Descubrir (aleatorio)</option>
+                  <option value="recent">Más recientes</option>
+                  <option value="price-asc">Precio: menor a mayor</option>
+                  <option value="price-desc">Precio: mayor a menor</option>
+                </select>
 
-            {/* Orden y actualizar */}
-            <div className="flex items-center gap-2 self-end sm:self-auto">
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortOption)}
-                aria-label="Ordenar catálogo"
-                className="rounded-full border border-[#FFF3A9]/30 bg-[#ECEAD9] px-3.5 py-1.5 text-xs font-semibold text-[#071A2F] focus:border-[#FFF3A9] focus:outline-none cursor-pointer"
-              >
-                <option value="random">Descubrir (aleatorio)</option>
-                <option value="recent">Más recientes</option>
-                <option value="price-asc">Precio: menor a mayor</option>
-                <option value="price-desc">Precio: mayor a menor</option>
-              </select>
-
-              <button
-                type="button"
-                onClick={loadCatalog}
-                disabled={loading}
-                title="Actualizar disponibilidad"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#FFF3A9]/30 bg-[#ECEAD9] px-3 py-1.5 text-xs font-semibold text-[#071A2F] hover:bg-[#FFF3A9] disabled:opacity-50 cursor-pointer"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
-                />
-                <span className="hidden sm:inline">Actualizar</span>
-              </button>
-            </div>
-          </div>
+                <button
+                  type="button"
+                  onClick={loadCatalog}
+                  disabled={loading}
+                  title="Actualizar disponibilidad"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#FFF3A9]/30 bg-[#ECEAD9] px-3 py-1.5 text-xs font-semibold text-[#071A2F] hover:bg-[#FFF3A9] disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+                  />
+                  <span className="hidden sm:inline">Actualizar</span>
+                </button>
+              </>
+            }
+          />
         </section>
 
         {/* Grilla de productos */}
@@ -623,6 +643,7 @@ export function App() {
       <CartDrawer
         isOpen={isCartOpen}
         items={cartItems}
+        discountPercent={activeDiscountPercent}
         onClose={closeActiveOverlay}
         onRemoveItem={handleRemoveFromCart}
         onCheckout={openCheckoutFromCart}
@@ -631,6 +652,7 @@ export function App() {
       <CheckoutModal
         isOpen={isCheckoutOpen}
         items={cartItems}
+        discountPercent={activeDiscountPercent}
         onClose={closeActiveOverlay}
         onSuccess={handleOrderSuccess}
         onItemsUnavailable={handleItemsUnavailable}
@@ -650,6 +672,23 @@ export function App() {
         isOpen={showShareModal}
         onClose={closeActiveOverlay}
       />
+
+      <DiscountWheelModal
+        isOpen={showWheelModal}
+        onClose={() => setShowWheelModal(false)}
+        onPrizeLocked={(state) => setWheelCache(state)}
+      />
+
+      {!wheelCache?.played && !isBeforeOpening && !showWheelModal && (
+        <button
+          type="button"
+          onClick={() => setShowWheelModal(true)}
+          className="fixed bottom-4 left-4 z-30 inline-flex items-center gap-2 rounded-full border-2 border-[#FFF3A9] bg-[#D90D0D] px-4 py-2.5 text-xs font-extrabold text-[#FFF3A9] shadow-xl transition hover:scale-105 active:scale-95 cursor-pointer"
+        >
+          <Gift className="h-4 w-4" />
+          <span>Gira y gana hasta 25%</span>
+        </button>
+      )}
     </div>
   );
 }
