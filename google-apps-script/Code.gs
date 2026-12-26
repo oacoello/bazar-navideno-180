@@ -99,6 +99,9 @@ function inicializarHojas() {
       'Total (L)',
       'Comprobante (Drive)',
       'Estado Pago',
+      'Entregado',
+      'Lugar de entrega',
+      'Notas de entrega',
     ];
     salesSheet
       .getRange(1, 1, 1, salesHeaders.length)
@@ -126,6 +129,7 @@ function inicializarHojas() {
     .build();
   salesSheet.getRange('J2:J500').setDataValidation(paymentRule);
   salesSheet.getRange('H2:H500').setNumberFormat('"L "#,##0.00');
+  ensureDeliveryColumns(salesSheet);
 
   SpreadsheetApp.getUi().alert(
     'Listo! Se configuraron las pestanas Productos y Ventas.'
@@ -172,6 +176,19 @@ function doGet(e) {
             ? Utilities.formatDate(rawDate, TIMEZONE, 'yyyy-MM-dd HH:mm')
             : String(rawDate || '').trim();
 
+        var paymentStatus = String(
+          sr[9] || 'Pendiente de verificar'
+        ).trim();
+        var rawDelivered = sr[10];
+        var deliveredStr = String(rawDelivered || '').trim().toLowerCase();
+        var delivered =
+          rawDelivered === true ||
+          deliveredStr === 'sí' ||
+          deliveredStr === 'si' ||
+          deliveredStr === 'true' ||
+          deliveredStr === 'entregado' ||
+          (!deliveredStr && paymentStatus.toLowerCase() === 'entregado');
+
         sales.push({
           timestamp: ts,
           orderId: orderId,
@@ -182,7 +199,10 @@ function doGet(e) {
           itemsSummary: String(sr[6] || '').trim(),
           total: Number(sr[7]) || 0,
           receiptUrl: String(sr[8] || '').trim(),
-          paymentStatus: String(sr[9] || 'Pendiente de verificar').trim(),
+          paymentStatus: paymentStatus,
+          delivered: delivered,
+          deliveryLocation: String(sr[11] || '').trim(),
+          deliveryNotes: String(sr[12] || '').trim(),
         });
       }
 
@@ -252,6 +272,10 @@ function doPost(e) {
 
     if (payload.action === 'add_product') {
       return handleAddProduct(payload);
+    }
+
+    if (payload.action === 'update_sale') {
+      return handleUpdateSale(payload);
     }
 
     var customerName = String(payload.customerName || '').trim();
@@ -354,6 +378,7 @@ function doPost(e) {
     );
 
     var initialPaymentStatus = 'Pendiente de verificar';
+    ensureDeliveryColumns(salesSheet);
 
     salesSheet.appendRow([
       timestamp,
@@ -366,6 +391,9 @@ function doPost(e) {
       total,
       fileUrl,
       initialPaymentStatus,
+      'No',
+      '',
+      '',
     ]);
 
     return jsonResponse({
@@ -478,6 +506,135 @@ function handleAddProduct(payload) {
     ok: true,
     id: newId,
     photosCount: photoUrls.length,
+  });
+}
+
+function ensureDeliveryColumns(salesSheet) {
+  var headers = [
+    { col: 11, label: 'Entregado' },
+    { col: 12, label: 'Lugar de entrega' },
+    { col: 13, label: 'Notas de entrega' },
+  ];
+  for (var i = 0; i < headers.length; i++) {
+    var h = headers[i];
+    var headerCell = salesSheet.getRange(1, h.col);
+    if (!String(headerCell.getValue() || '').trim()) {
+      headerCell
+        .setValue(h.label)
+        .setBackground('#1E2540')
+        .setFontColor('#FFF0A6')
+        .setFontWeight('bold');
+    }
+  }
+  var deliveredRule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(['No', 'Sí'], true)
+    .setAllowInvalid(false)
+    .build();
+  salesSheet.getRange('K2:K500').setDataValidation(deliveredRule);
+}
+
+function handleUpdateSale(payload) {
+  var pin = String(payload.pin || '').trim();
+  if (pin !== ADMIN_PIN) {
+    return jsonResponse({
+      ok: false,
+      error: 'UNAUTHORIZED',
+      message: 'PIN incorrecto.',
+    });
+  }
+
+  var orderId = String(payload.orderId || '').trim();
+  if (!orderId) {
+    return jsonResponse({
+      ok: false,
+      error: 'INVALID_REQUEST',
+      message: 'Falta el ID del pedido.',
+    });
+  }
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var salesSheet = ss.getSheetByName(SHEET_VENTAS);
+  if (!salesSheet || salesSheet.getLastRow() < 2) {
+    return jsonResponse({
+      ok: false,
+      error: 'NOT_FOUND',
+      message: 'No se encontro el pedido ' + orderId,
+    });
+  }
+
+  var values = salesSheet.getDataRange().getValues();
+  var rowNumber = -1;
+  var existingRow = null;
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][1] || '').trim() === orderId) {
+      rowNumber = i + 1;
+      existingRow = values[i];
+      break;
+    }
+  }
+
+  if (rowNumber === -1) {
+    return jsonResponse({
+      ok: false,
+      error: 'NOT_FOUND',
+      message: 'No se encontro el pedido ' + orderId,
+    });
+  }
+
+  ensureDeliveryColumns(salesSheet);
+
+  var customerName = String(payload.customerName || '').trim() || String(existingRow[2] || '').trim();
+  var customerPhone = String(payload.customerPhone || '').trim();
+  var bacAccountUsed = String(payload.bacAccountUsed || '').trim();
+  var itemIds = String(payload.itemIds || '').trim();
+  var itemsSummary = String(payload.itemsSummary || '').trim();
+  var total = Number(payload.total) || 0;
+  var receiptUrl = String(payload.receiptUrl || '').trim();
+  var paymentStatus = String(payload.paymentStatus || '').trim() || 'Pendiente de verificar';
+  var delivered = Boolean(payload.delivered);
+  var deliveredText = delivered ? 'Sí' : 'No';
+  var deliveryLocation = String(payload.deliveryLocation || '').trim();
+  var deliveryNotes = String(payload.deliveryNotes || '').trim();
+
+  salesSheet.getRange(rowNumber, 3, 1, 11).setValues([
+    [
+      customerName,
+      customerPhone,
+      bacAccountUsed,
+      itemIds,
+      itemsSummary,
+      total,
+      receiptUrl,
+      paymentStatus,
+      deliveredText,
+      deliveryLocation,
+      deliveryNotes,
+    ],
+  ]);
+
+  var rawDate = existingRow[0];
+  var ts =
+    rawDate instanceof Date
+      ? Utilities.formatDate(rawDate, TIMEZONE, 'yyyy-MM-dd HH:mm')
+      : String(rawDate || '').trim();
+
+  return jsonResponse({
+    ok: true,
+    sale: {
+      timestamp: ts,
+      orderId: orderId,
+      customerName: customerName,
+      customerPhone: customerPhone,
+      bacAccountUsed: bacAccountUsed,
+      itemIds: itemIds,
+      itemsSummary: itemsSummary,
+      total: total,
+      receiptUrl: receiptUrl,
+      paymentStatus: paymentStatus,
+      delivered: delivered,
+      deliveryLocation: deliveryLocation,
+      deliveryNotes: deliveryNotes,
+    },
   });
 }
 

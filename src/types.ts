@@ -61,6 +61,32 @@ export interface SaleRecord {
   total: number;
   receiptUrl: string;
   paymentStatus: string;
+  delivered: boolean;
+  deliveryLocation: string;
+  deliveryNotes: string;
+}
+
+export interface SaleUpdateSubmission {
+  pin: string;
+  orderId: string;
+  customerName: string;
+  customerPhone: string;
+  bacAccountUsed: string;
+  itemIds: string;
+  itemsSummary: string;
+  total: number;
+  receiptUrl: string;
+  paymentStatus: string;
+  delivered: boolean;
+  deliveryLocation: string;
+  deliveryNotes: string;
+}
+
+export interface SaleUpdateResponse {
+  ok: boolean;
+  sale?: SaleRecord;
+  error?: string;
+  message?: string;
 }
 
 export interface PhotoUploadItem {

@@ -87,9 +87,24 @@ export function downloadTicketPng(sale: SaleRecord): void {
   const wrappedAccount = wrapText(mctx, sale.bacAccountUsed, contentWidth - 28);
   const wrappedIds = wrapText(mctx, `IDs: ${sale.itemIds}`, contentWidth);
 
+  const deliveryLines: string[] = [];
+  if (sale.deliveryLocation.trim()) {
+    deliveryLines.push(
+      ...wrapText(mctx, `Lugar: ${sale.deliveryLocation.trim()}`, contentWidth - 28)
+    );
+  }
+  if (sale.deliveryNotes.trim()) {
+    deliveryLines.push(
+      ...wrapText(mctx, `Notas: ${sale.deliveryNotes.trim()}`, contentWidth - 28)
+    );
+  }
+  const deliveryBoxH =
+    deliveryLines.length > 0 ? 44 + deliveryLines.length * 24 + 16 : 0;
+
   const height =
     430 +
     wrappedAccount.length * 24 +
+    deliveryBoxH +
     wrappedIds.length * 24 +
     totalItemLines * 32 +
     items.length * 10 +
@@ -147,7 +162,10 @@ export function downloadTicketPng(sale: SaleRecord): void {
 
   ctx.fillStyle = '#FFF3A9';
   ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
-  ctx.fillText(`Estado: ${sale.paymentStatus}`, width / 2, y + 56);
+  const statusLine = sale.delivered
+    ? `Estado: ${sale.paymentStatus} · ENTREGADO`
+    : `Estado: ${sale.paymentStatus}`;
+  ctx.fillText(statusLine, width / 2, y + 56);
   y += bannerHeight + 34;
 
   // Datos del cliente
@@ -178,7 +196,28 @@ export function downloadTicketPng(sale: SaleRecord): void {
   wrappedAccount.forEach((line, idx) => {
     ctx.fillText(line, padX + 14, y + 26 + idx * 24);
   });
-  y += accBoxH + 28;
+  y += accBoxH + 16;
+
+  // Bloque de información de entrega (si existe)
+  if (deliveryLines.length > 0) {
+    const dBoxH = 44 + deliveryLines.length * 24;
+    ctx.fillStyle = '#ECFDF5';
+    drawRoundedRect(ctx, padX, y, contentWidth, dBoxH, 10);
+    ctx.fill();
+
+    ctx.fillStyle = '#2D6A4A';
+    ctx.font = '700 14px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('ENTREGA', padX + 14, y + 24);
+
+    ctx.fillStyle = '#071A2F';
+    ctx.font = '600 18px "Plus Jakarta Sans", Arial, sans-serif';
+    deliveryLines.forEach((line, idx) => {
+      ctx.fillText(line, padX + 14, y + 50 + idx * 24);
+    });
+    y += dBoxH + 16;
+  } else {
+    y += 12;
+  }
 
   // Línea separadora
   ctx.strokeStyle = '#D1D5DB';

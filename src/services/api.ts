@@ -8,6 +8,8 @@ import {
   Product,
   ProductStatus,
   SaleRecord,
+  SaleUpdateResponse,
+  SaleUpdateSubmission,
 } from '../types';
 
 export interface FetchProductsResult {
@@ -122,6 +124,9 @@ export async function fetchSales(pin: string): Promise<FetchSalesResult> {
           total: 350,
           receiptUrl: '',
           paymentStatus: 'Verificado',
+          delivered: true,
+          deliveryLocation: 'Iglesia 180°',
+          deliveryNotes: 'Entregado en culto',
         },
         {
           timestamp: '2026-12-23 10:02',
@@ -134,6 +139,9 @@ export async function fetchSales(pin: string): Promise<FetchSalesResult> {
           total: 400,
           receiptUrl: 'Pago en efectivo (sin comprobante)',
           paymentStatus: 'Pendiente de verificar',
+          delivered: false,
+          deliveryLocation: '',
+          deliveryNotes: '',
         },
       ],
     };
@@ -165,21 +173,92 @@ export async function fetchSales(pin: string): Promise<FetchSalesResult> {
   }
 
   const sales: SaleRecord[] = Array.isArray(data.sales)
-    ? data.sales.map((s: Record<string, unknown>) => ({
-        timestamp: String(s.timestamp || '').trim(),
-        orderId: String(s.orderId || '').trim(),
-        customerName: String(s.customerName || '').trim(),
-        customerPhone: String(s.customerPhone || '').trim(),
-        bacAccountUsed: String(s.bacAccountUsed || '').trim(),
-        itemIds: String(s.itemIds || '').trim(),
-        itemsSummary: String(s.itemsSummary || '').trim(),
-        total: Number(s.total) || 0,
-        receiptUrl: String(s.receiptUrl || '').trim(),
-        paymentStatus: String(s.paymentStatus || 'Pendiente de verificar').trim(),
-      }))
+    ? data.sales.map((s: Record<string, unknown>) => {
+        const paymentStatus = String(
+          s.paymentStatus || 'Pendiente de verificar'
+        ).trim();
+        const delivered =
+          typeof s.delivered === 'boolean'
+            ? s.delivered
+            : ['si', 'sí', 'true', 'entregado'].includes(
+                String(s.delivered || '').trim().toLowerCase()
+              ) || paymentStatus.toLowerCase() === 'entregado';
+
+        return {
+          timestamp: String(s.timestamp || '').trim(),
+          orderId: String(s.orderId || '').trim(),
+          customerName: String(s.customerName || '').trim(),
+          customerPhone: String(s.customerPhone || '').trim(),
+          bacAccountUsed: String(s.bacAccountUsed || '').trim(),
+          itemIds: String(s.itemIds || '').trim(),
+          itemsSummary: String(s.itemsSummary || '').trim(),
+          total: Number(s.total) || 0,
+          receiptUrl: String(s.receiptUrl || '').trim(),
+          paymentStatus,
+          delivered,
+          deliveryLocation: String(s.deliveryLocation || '').trim(),
+          deliveryNotes: String(s.deliveryNotes || '').trim(),
+        };
+      })
     : [];
 
   return { sales, isDemo: false };
+}
+
+export async function updateSale(
+  payload: SaleUpdateSubmission
+): Promise<SaleUpdateResponse> {
+  if (!APPS_SCRIPT_URL) {
+    await new Promise((r) => setTimeout(r, 300));
+    if (payload.pin.trim() !== '18026') {
+      return { ok: false, error: 'UNAUTHORIZED', message: 'PIN incorrecto.' };
+    }
+    return {
+      ok: true,
+      sale: {
+        timestamp: '',
+        orderId: payload.orderId,
+        customerName: payload.customerName,
+        customerPhone: payload.customerPhone,
+        bacAccountUsed: payload.bacAccountUsed,
+        itemIds: payload.itemIds,
+        itemsSummary: payload.itemsSummary,
+        total: payload.total,
+        receiptUrl: payload.receiptUrl,
+        paymentStatus: payload.paymentStatus,
+        delivered: payload.delivered,
+        deliveryLocation: payload.deliveryLocation,
+        deliveryNotes: payload.deliveryNotes,
+      },
+    };
+  }
+
+  const response = await fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    redirect: 'follow',
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8',
+    },
+    body: JSON.stringify({
+      action: 'update_sale',
+      ...payload,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error('No se pudo actualizar la venta. Intenta de nuevo.');
+  }
+
+  const data = (await response.json()) as SaleUpdateResponse;
+  if (!data.ok && data.error === 'INVALID_REQUEST') {
+    return {
+      ...data,
+      message:
+        data.message ||
+        'Asegúrate de haber actualizado Code.gs en Apps Script y publicado una nueva versión.',
+    };
+  }
+  return data;
 }
 
 export async function uploadNewProduct(
