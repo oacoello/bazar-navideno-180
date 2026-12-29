@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Clock, Gift } from 'lucide-react';
+import { Clock, Gift, Heart } from 'lucide-react';
 import { BAZAAR_CLOSING_TIME } from '../config';
 
 interface HeroProps {
   availableCount: number;
   activeDiscountPercent?: number;
+  isClosed?: boolean;
+  onOpenThankYou?: () => void;
 }
 
 export interface TimeLeft {
@@ -96,41 +98,86 @@ export function CountdownTiles({
   );
 }
 
-export function Hero({ availableCount, activeDiscountPercent = 0 }: HeroProps) {
+export function Hero({
+  availableCount,
+  activeDiscountPercent = 0,
+  isClosed = false,
+  onOpenThankYou,
+}: HeroProps) {
   const timeLeft = useOpeningCountdown();
+  const showClosed = isClosed || timeLeft.expired;
 
   return (
     <section className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
       <div className="flex flex-col items-center justify-between gap-6 rounded-3xl border border-[#FFF3A9]/35 bg-[#ECEAD9]/95 px-6 py-6 shadow-md backdrop-blur-xs lg:flex-row lg:px-8">
-        {/* Instrucciones simplificadas */}
+        {/* Instrucciones simplificadas o mensaje de cierre */}
         <div className="text-center lg:max-w-md lg:text-left">
-          <div className="mb-2 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#2D6A4A]/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#2D6A4A]">
-              <span className="h-2 w-2 rounded-full bg-[#D90D0D]" />
-              {availableCount}{' '}
-              {availableCount === 1 ? 'pieza disponible' : 'piezas disponibles'}
-            </div>
-            {activeDiscountPercent > 0 && (
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#D90D0D] px-3 py-1 text-xs font-bold text-[#FFF3A9] shadow-xs">
-                <Gift className="h-3.5 w-3.5" />
-                <span>{activeDiscountPercent}% OFF activo en tu carrito</span>
+          {showClosed ? (
+            <>
+              <div className="mb-2 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#D90D0D] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#FFF3A9]">
+                  <Heart className="h-3.5 w-3.5 fill-current" />
+                  <span>Bazar finalizado</span>
+                </div>
               </div>
-            )}
-          </div>
-          <p className="text-base font-semibold leading-relaxed text-[#071A2F] sm:text-lg">
-            Elige lo que más te gusta, elige cómo pagarlo y envía tus datos de
-            entrega. Así de fácil.
-          </p>
+              <p className="text-base font-semibold leading-relaxed text-[#071A2F] sm:text-lg">
+                El Bazar Navideño ha finalizado · ¡Gracias por tu apoyo! El
+                carrito ya se encuentra cerrado.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="mb-2 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#2D6A4A]/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#2D6A4A]">
+                  <span className="h-2 w-2 rounded-full bg-[#D90D0D]" />
+                  {availableCount}{' '}
+                  {availableCount === 1
+                    ? 'pieza disponible'
+                    : 'piezas disponibles'}
+                </div>
+                {activeDiscountPercent > 0 && (
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#D90D0D] px-3 py-1 text-xs font-bold text-[#FFF3A9] shadow-xs">
+                    <Gift className="h-3.5 w-3.5" />
+                    <span>{activeDiscountPercent}% OFF activo en tu carrito</span>
+                  </div>
+                )}
+              </div>
+              <p className="text-base font-semibold leading-relaxed text-[#071A2F] sm:text-lg">
+                Elige lo que más te gusta, elige cómo pagarlo y envía tus datos
+                de entrega. Así de fácil.
+              </p>
+            </>
+          )}
         </div>
 
-        {/* Cuenta regresiva grande al cierre del bazar el 29 de diciembre 9:00 PM */}
+        {/* Cuenta regresiva grande al cierre del bazar hoy 7:00 PM (Hora Honduras) */}
         <div className="flex shrink-0 flex-col items-center gap-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#D90D0D] sm:text-sm">
-            <Clock className="h-4 w-4" />
-            <span>Cierra el 29 de diciembre · 9:00 PM</span>
-          </div>
+          {showClosed ? (
+            <>
+              <span className="rounded-full bg-[#D90D0D] px-5 py-2 text-sm font-bold text-white">
+                El bazar ha cerrado
+              </span>
+              {onOpenThankYou && (
+                <button
+                  type="button"
+                  onClick={onOpenThankYou}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#2D6A4A] px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#2D6A4A]/90 active:scale-[0.98] cursor-pointer"
+                >
+                  <Heart className="h-4 w-4 text-[#FFF3A9]" />
+                  <span>Ver aviso de agradecimiento</span>
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#D90D0D] sm:text-sm">
+                <Clock className="h-4 w-4" />
+                <span>Cierra hoy · 7:00 PM (Hora Honduras)</span>
+              </div>
 
-          <CountdownTiles timeLeft={timeLeft} />
+              <CountdownTiles timeLeft={timeLeft} />
+            </>
+          )}
         </div>
       </div>
     </section>

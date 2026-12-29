@@ -8,6 +8,7 @@ interface ProductCardProps {
   inCart: boolean;
   onOpen: (product: Product) => void;
   onToggleCart: (product: Product) => void;
+  isClosed?: boolean;
 }
 
 export function ProductCard({
@@ -15,6 +16,7 @@ export function ProductCard({
   inCart,
   onOpen,
   onToggleCart,
+  isClosed = false,
 }: ProductCardProps) {
   const isAvailable = product.status === 'Disponible';
   const coverPhoto = product.photos[0] || '';
@@ -80,7 +82,11 @@ export function ProductCard({
             </span>
           </div>
 
-          {isAvailable ? (
+          {isClosed ? (
+            <span className="text-xs font-medium text-[#071A2F]/50">
+              Bazar cerrado
+            </span>
+          ) : isAvailable ? (
             <button
               type="button"
               onClick={() => onToggleCart(product)}

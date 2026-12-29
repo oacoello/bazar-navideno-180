@@ -16,6 +16,7 @@ interface ProductModalProps {
   inCart: boolean;
   onClose: () => void;
   onToggleCart: (product: Product) => void;
+  isClosed?: boolean;
 }
 
 export function ProductModal({
@@ -23,6 +24,7 @@ export function ProductModal({
   inCart,
   onClose,
   onToggleCart,
+  isClosed = false,
 }: ProductModalProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -239,7 +241,11 @@ export function ProductModal({
           </div>
 
           <div className="mt-auto pt-8">
-            {isAvailable ? (
+            {isClosed ? (
+              <div className="rounded-2xl border border-[#071A2F]/15 bg-white/80 px-4 py-3.5 text-center text-sm font-semibold text-[#071A2F]/75">
+                El bazar ha finalizado · Carrito desactivado
+              </div>
+            ) : isAvailable ? (
               <button
                 type="button"
                 onClick={() => onToggleCart(product)}
@@ -267,10 +273,12 @@ export function ProductModal({
               </div>
             )}
 
-            <p className="mt-3 text-center text-xs text-[#071A2F]/60">
-              Al finalizar tu compra podrás pagar en efectivo, transferencia BAC
-              o ambos.
-            </p>
+            {!isClosed && (
+              <p className="mt-3 text-center text-xs text-[#071A2F]/60">
+                Al finalizar tu compra podrás pagar en efectivo, transferencia BAC
+                o ambos.
+              </p>
+            )}
           </div>
         </div>
       </div>
