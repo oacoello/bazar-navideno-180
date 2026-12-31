@@ -23,7 +23,6 @@ import {
 import { ProductCard } from './components/ProductCard';
 import { ProductModal } from './components/ProductModal';
 import { Snowfall } from './components/Snowfall';
-import { ThankYouNotice } from './components/ThankYouModal';
 import { TicketsAdmin } from './components/TicketsAdmin';
 import { UploadProductAdmin } from './components/UploadProductAdmin';
 import {
@@ -480,141 +479,131 @@ export function App() {
         isClosed={isBazaarClosed}
       />
 
-      <main
-        className={`relative z-10 flex-1 ${
-          isBazaarClosed ? 'flex flex-col' : 'pb-16'
-        }`}
-      >
-        {isBazaarClosed ? (
-          <ThankYouNotice />
-        ) : (
-          <>
-            {!hideHeroForSearch && (
-              <Hero
-                availableCount={availableProducts.length}
-                activeDiscountPercent={activeDiscountPercent}
-                isClosed={isBazaarClosed}
-              />
-            )}
-
-            {/* Aviso de modo demo cuando aún no se configura Google Sheets */}
-            {isDemo && !loading && (
-              <div className="mx-auto mt-5 max-w-6xl px-4 sm:px-6">
-                <div className="flex items-start gap-3 rounded-2xl border border-[#76AFDD]/50 bg-[#071A2F]/85 px-4 py-3 text-xs text-[#ECEAD9] sm:text-sm">
-                  <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#76AFDD]" />
-                  <div>
-                    <span className="font-semibold text-[#FFF3A9]">
-                      Modo vista previa:
-                    </span>{' '}
-                    Estás viendo productos de ejemplo. Cuando conectes tu Google
-                    Sheet en{' '}
-                    <code className="rounded bg-white/15 px-1.5 py-0.5 text-xs text-[#FFF3A9]">
-                      VITE_APPS_SCRIPT_URL
-                    </code>
-                    , aparecerán tus 100 artículos reales y las ventas se guardarán
-                    en tu hoja de cálculo.
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Filtros y ordenamiento */}
-            <section className="mx-auto mt-6 max-w-6xl px-4 sm:px-6">
-              <CategoryBar
-                categories={categories}
-                selectedCategory={selectedCategory}
-                onSelectCategory={setSelectedCategory}
-                controls={
-                  <>
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as SortOption)}
-                      aria-label="Ordenar catálogo"
-                      className="rounded-full border border-[#FFF3A9]/30 bg-[#ECEAD9] px-3.5 py-1.5 text-xs font-semibold text-[#071A2F] focus:border-[#FFF3A9] focus:outline-none cursor-pointer"
-                    >
-                      <option value="random">Descubrir (aleatorio)</option>
-                      <option value="recent">Más recientes</option>
-                      <option value="price-asc">Precio: menor a mayor</option>
-                      <option value="price-desc">Precio: mayor a menor</option>
-                    </select>
-
-                    <button
-                      type="button"
-                      onClick={loadCatalog}
-                      disabled={loading}
-                      title="Actualizar disponibilidad"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#FFF3A9]/30 bg-[#ECEAD9] px-3 py-1.5 text-xs font-semibold text-[#071A2F] hover:bg-[#FFF3A9] disabled:opacity-50 cursor-pointer"
-                    >
-                      <RefreshCw
-                        className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
-                      />
-                      <span className="hidden sm:inline">Actualizar</span>
-                    </button>
-                  </>
-                }
-              />
-            </section>
-
-            {/* Grilla de productos */}
-            <section className="mx-auto mt-6 max-w-6xl px-4 sm:px-6">
-              {loading ? (
-                <div className="flex flex-col items-center justify-center py-20 text-center">
-                  <Loader2 className="h-9 w-9 animate-spin text-[#FFF3A9]" />
-                  <p className="mt-3 text-sm font-medium text-[#ECEAD9]/90">
-                    Cargando piezas del bazar...
-                  </p>
-                </div>
-              ) : error ? (
-                <div className="mx-auto max-w-md rounded-3xl border border-[#D90D0D]/30 bg-[#ECEAD9] p-8 text-center shadow-md">
-                  <AlertTriangle className="mx-auto h-9 w-9 text-[#D90D0D]" />
-                  <p className="mt-3 font-semibold text-[#071A2F]">{error}</p>
-                  <button
-                    type="button"
-                    onClick={loadCatalog}
-                    className="mt-4 rounded-full bg-[#2D6A4A] px-5 py-2 text-sm font-semibold text-white hover:bg-[#2D6A4A]/90 cursor-pointer"
-                  >
-                    Reintentar
-                  </button>
-                </div>
-              ) : filteredProducts.length === 0 ? (
-                <div className="mx-auto max-w-md rounded-3xl border border-[#FFF3A9]/25 bg-[#ECEAD9] p-10 text-center shadow-md">
-                  <ShoppingBag className="mx-auto h-10 w-10 text-[#071A2F]/35" />
-                  <h3 className="mt-3 font-semibold text-[#071A2F]">
-                    No encontramos artículos con ese filtro
-                  </h3>
-                  <p className="mt-1 text-sm text-[#071A2F]/65">
-                    Prueba limpiando el buscador o seleccionando otra categoría.
-                  </p>
-                  {(searchQuery || selectedCategory !== 'Todas') && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery('');
-                        setSelectedCategory('Todas');
-                      }}
-                      className="mt-4 rounded-full bg-[#2D6A4A] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
-                    >
-                      Ver todo el catálogo
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-                  {filteredProducts.map((product, idx) => (
-                    <ProductCard
-                      key={`${selectedCategory}-${product.id}-${idx}`}
-                      product={product}
-                      inCart={cartIds.includes(product.id)}
-                      onOpen={openProductModal}
-                      onToggleCart={handleToggleCart}
-                      isClosed={isBazaarClosed}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          </>
+      <main className="relative z-10 flex-1 pb-16">
+        {!hideHeroForSearch && (
+          <Hero
+            availableCount={availableProducts.length}
+            activeDiscountPercent={activeDiscountPercent}
+            isClosed={isBazaarClosed}
+          />
         )}
+
+        {/* Aviso de modo demo cuando aún no se configura Google Sheets */}
+        {isDemo && !loading && (
+          <div className="mx-auto mt-5 max-w-6xl px-4 sm:px-6">
+            <div className="flex items-start gap-3 rounded-2xl border border-[#76AFDD]/50 bg-[#071A2F]/85 px-4 py-3 text-xs text-[#ECEAD9] sm:text-sm">
+              <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#76AFDD]" />
+              <div>
+                <span className="font-semibold text-[#FFF3A9]">
+                  Modo vista previa:
+                </span>{' '}
+                Estás viendo productos de ejemplo. Cuando conectes tu Google
+                Sheet en{' '}
+                <code className="rounded bg-white/15 px-1.5 py-0.5 text-xs text-[#FFF3A9]">
+                  VITE_APPS_SCRIPT_URL
+                </code>
+                , aparecerán tus 100 artículos reales y las ventas se guardarán
+                en tu hoja de cálculo.
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Filtros y ordenamiento */}
+        <section className="mx-auto mt-6 max-w-6xl px-4 sm:px-6">
+          <CategoryBar
+            categories={categories}
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            controls={
+              <>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  aria-label="Ordenar catálogo"
+                  className="rounded-full border border-[#FFF3A9]/30 bg-[#ECEAD9] px-3.5 py-1.5 text-xs font-semibold text-[#071A2F] focus:border-[#FFF3A9] focus:outline-none cursor-pointer"
+                >
+                  <option value="random">Descubrir (aleatorio)</option>
+                  <option value="recent">Más recientes</option>
+                  <option value="price-asc">Precio: menor a mayor</option>
+                  <option value="price-desc">Precio: mayor a menor</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={loadCatalog}
+                  disabled={loading}
+                  title="Actualizar disponibilidad"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#FFF3A9]/30 bg-[#ECEAD9] px-3 py-1.5 text-xs font-semibold text-[#071A2F] hover:bg-[#FFF3A9] disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`}
+                  />
+                  <span className="hidden sm:inline">Actualizar</span>
+                </button>
+              </>
+            }
+          />
+        </section>
+
+        {/* Grilla de productos */}
+        <section className="mx-auto mt-6 max-w-6xl px-4 sm:px-6">
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <Loader2 className="h-9 w-9 animate-spin text-[#FFF3A9]" />
+              <p className="mt-3 text-sm font-medium text-[#ECEAD9]/90">
+                Cargando piezas del bazar...
+              </p>
+            </div>
+          ) : error ? (
+            <div className="mx-auto max-w-md rounded-3xl border border-[#D90D0D]/30 bg-[#ECEAD9] p-8 text-center shadow-md">
+              <AlertTriangle className="mx-auto h-9 w-9 text-[#D90D0D]" />
+              <p className="mt-3 font-semibold text-[#071A2F]">{error}</p>
+              <button
+                type="button"
+                onClick={loadCatalog}
+                className="mt-4 rounded-full bg-[#2D6A4A] px-5 py-2 text-sm font-semibold text-white hover:bg-[#2D6A4A]/90 cursor-pointer"
+              >
+                Reintentar
+              </button>
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="mx-auto max-w-md rounded-3xl border border-[#FFF3A9]/25 bg-[#ECEAD9] p-10 text-center shadow-md">
+              <ShoppingBag className="mx-auto h-10 w-10 text-[#071A2F]/35" />
+              <h3 className="mt-3 font-semibold text-[#071A2F]">
+                No encontramos artículos con ese filtro
+              </h3>
+              <p className="mt-1 text-sm text-[#071A2F]/65">
+                Prueba limpiando el buscador o seleccionando otra categoría.
+              </p>
+              {(searchQuery || selectedCategory !== 'Todas') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedCategory('Todas');
+                  }}
+                  className="mt-4 rounded-full bg-[#2D6A4A] px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Ver todo el catálogo
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+              {filteredProducts.map((product, idx) => (
+                <ProductCard
+                  key={`${selectedCategory}-${product.id}-${idx}`}
+                  product={product}
+                  inCart={cartIds.includes(product.id)}
+                  onOpen={openProductModal}
+                  onToggleCart={handleToggleCart}
+                  isClosed={isBazaarClosed}
+                />
+              ))}
+            </div>
+          )}
+        </section>
       </main>
 
       {/* Footer */}
@@ -659,7 +648,7 @@ export function App() {
               </a>
             </div>
 
-            {!isBazaarClosed && soldCount > 0 && (
+            {soldCount > 0 && (
               <button
                 type="button"
                 onClick={() => setShowSold((prev) => !prev)}
@@ -674,17 +663,23 @@ export function App() {
         </div>
       </footer>
 
-      {/* Modales y Drawer (ocultos cuando el bazar ha cerrado) */}
+      {/* Modales de consulta y compartir (disponibles siempre) */}
+      <ProductModal
+        product={activeProduct}
+        inCart={activeProduct ? cartIds.includes(activeProduct.id) : false}
+        onClose={closeActiveOverlay}
+        onToggleCart={handleToggleCart}
+        isClosed={isBazaarClosed}
+      />
+
+      <ShareBazaarModal
+        isOpen={showShareModal}
+        onClose={closeActiveOverlay}
+      />
+
+      {/* Carrito, checkout y ruleta (ocultos cuando el bazar ha cerrado) */}
       {!isBazaarClosed && (
         <>
-          <ProductModal
-            product={activeProduct}
-            inCart={activeProduct ? cartIds.includes(activeProduct.id) : false}
-            onClose={closeActiveOverlay}
-            onToggleCart={handleToggleCart}
-            isClosed={isBazaarClosed}
-          />
-
           <CartDrawer
             isOpen={isCartOpen}
             items={cartItems}
@@ -710,11 +705,6 @@ export function App() {
 
           <CartLockedModal
             isOpen={showCartLockedModal}
-            onClose={closeActiveOverlay}
-          />
-
-          <ShareBazaarModal
-            isOpen={showShareModal}
             onClose={closeActiveOverlay}
           />
 

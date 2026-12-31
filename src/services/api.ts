@@ -104,6 +104,11 @@ export interface FetchSalesResult {
   isDemo: boolean;
 }
 
+function parseDeliveredCheckbox(raw: unknown): boolean {
+  if (typeof raw === 'boolean') return raw;
+  return String(raw || '').trim().toLowerCase() === 'true';
+}
+
 export async function fetchSales(pin: string): Promise<FetchSalesResult> {
   if (!APPS_SCRIPT_URL) {
     if (pin.trim() !== '18026') {
@@ -177,12 +182,7 @@ export async function fetchSales(pin: string): Promise<FetchSalesResult> {
         const paymentStatus = String(
           s.paymentStatus || 'Pendiente de verificar'
         ).trim();
-        const delivered =
-          typeof s.delivered === 'boolean'
-            ? s.delivered
-            : ['si', 'sí', 'true', 'entregado'].includes(
-                String(s.delivered || '').trim().toLowerCase()
-              ) || paymentStatus.toLowerCase() === 'entregado';
+        const delivered = parseDeliveredCheckbox(s.delivered);
 
         return {
           timestamp: String(s.timestamp || '').trim(),
@@ -256,6 +256,15 @@ export async function updateSale(
       message:
         data.message ||
         'Asegúrate de haber actualizado Code.gs en Apps Script y publicado una nueva versión.',
+    };
+  }
+  if (data.ok && data.sale) {
+    return {
+      ...data,
+      sale: {
+        ...data.sale,
+        delivered: parseDeliveredCheckbox(data.sale.delivered),
+      },
     };
   }
   return data;

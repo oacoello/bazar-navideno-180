@@ -180,14 +180,9 @@ function doGet(e) {
           sr[9] || 'Pendiente de verificar'
         ).trim();
         var rawDelivered = sr[10];
-        var deliveredStr = String(rawDelivered || '').trim().toLowerCase();
         var delivered =
           rawDelivered === true ||
-          deliveredStr === 'sí' ||
-          deliveredStr === 'si' ||
-          deliveredStr === 'true' ||
-          deliveredStr === 'entregado' ||
-          (!deliveredStr && paymentStatus.toLowerCase() === 'entregado');
+          String(rawDelivered || '').trim().toLowerCase() === 'true';
 
         sales.push({
           timestamp: ts,
@@ -391,7 +386,7 @@ function doPost(e) {
       total,
       fileUrl,
       initialPaymentStatus,
-      'No',
+      false,
       '',
       '',
     ]);
@@ -527,8 +522,7 @@ function ensureDeliveryColumns(salesSheet) {
     }
   }
   var deliveredRule = SpreadsheetApp.newDataValidation()
-    .requireValueInList(['No', 'Sí'], true)
-    .setAllowInvalid(false)
+    .requireCheckbox()
     .build();
   salesSheet.getRange('K2:K500').setDataValidation(deliveredRule);
 }
@@ -591,8 +585,9 @@ function handleUpdateSale(payload) {
   var total = Number(payload.total) || 0;
   var receiptUrl = String(payload.receiptUrl || '').trim();
   var paymentStatus = String(payload.paymentStatus || '').trim() || 'Pendiente de verificar';
-  var delivered = Boolean(payload.delivered);
-  var deliveredText = delivered ? 'Sí' : 'No';
+  var delivered =
+    payload.delivered === true ||
+    String(payload.delivered || '').trim().toLowerCase() === 'true';
   var deliveryLocation = String(payload.deliveryLocation || '').trim();
   var deliveryNotes = String(payload.deliveryNotes || '').trim();
 
@@ -606,7 +601,7 @@ function handleUpdateSale(payload) {
       total,
       receiptUrl,
       paymentStatus,
-      deliveredText,
+      delivered,
       deliveryLocation,
       deliveryNotes,
     ],
